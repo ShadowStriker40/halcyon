@@ -118,7 +118,7 @@ pub fn enumerate_monitors() -> Vec<MonitorInfo> {
             let list = &mut *(data as *mut Vec<MonitorInfo>);
             let mut info: MONITORINFOEXW = zeroed();
             info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
-            if GetMonitorInfoW(hmon, (&mut info.monitorInfo as *mut _).cast()) != 0 {
+            if GetMonitorInfoW(hmon, &mut info.monitorInfo) != 0 {
                 let end = info
                     .szDevice
                     .iter()
