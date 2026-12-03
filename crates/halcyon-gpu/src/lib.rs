@@ -7,7 +7,8 @@ pub mod frame_pacer;
 pub mod governor;
 
 pub use adapter::{
-    enumerate_system_adapters, select_adapters, AdapterClass, AdapterSelection,
+    create_compositor_instance, enumerate_adapters_on_instance, enumerate_system_adapters,
+    preferred_backends, resolve_wgpu_adapter, select_adapters, AdapterClass, AdapterSelection,
     GpuAdapterDescriptor, GpuError, GpuVendor,
 };
 pub use frame_pacer::{FrameDecision, FramePacer};

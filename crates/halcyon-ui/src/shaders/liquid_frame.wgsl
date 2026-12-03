@@ -22,13 +22,17 @@ struct LiquidFrameUniforms {
     specular_color: vec4<f32>,
     // left, right, top, bottom frame thickness (px)
     frame_borders: vec4<f32>,
-    // x = inner_radius, y = frame_enabled (>0.5), z = noise_intensity, w = time_secs
+    // x = inner_radius, y = frame_enabled (>0.5), z = noise_intensity, w = backdrop_blur_mix (0..1)
     frame_params: vec4<f32>,
     rects: array<LiquidRectUniform, 16>,
 };
 
 @group(0) @binding(0)
 var<uniform> u: LiquidFrameUniforms;
+@group(0) @binding(1)
+var backdrop_tex: texture_2d<f32>;
+@group(0) @binding(2)
+var backdrop_sampler: sampler;
 
 @vertex
 fn vs_main(@builtin(vertex_index) idx: u32) -> @builtin(position) vec4<f32> {
@@ -148,10 +152,16 @@ fn fs_main(@builtin(position) frag_coord: vec4<f32>) -> @location(0) vec4<f32> {
         discard;
     }
 
+    // Sample Dual-Kawase blurred backdrop when blur passes are active (0.0 in LowEnd/Gaming mode).
+    let uv = clamp(pixel / max(u.screen_size, vec2<f32>(1.0)), vec2<f32>(0.0), vec2<f32>(1.0));
+    let blur_rgb = textureSampleLevel(backdrop_tex, backdrop_sampler, uv, 0.0).rgb;
+    let blur_mix = clamp(u.frame_params.w, 0.0, 0.85);
+
     // Subtle 1px inner specular rim + monochromatic optical noise for smoked-quartz tactility.
     let rim = (1.0 - smoothstep(0.0, 1.5, abs(merged_sdf + 0.75))) * u.specular_color.a;
     let grain = hash_noise(pixel) * u.frame_params.z;
-    let base_rgb = clamp(u.surface_color.rgb + vec3<f32>(grain), vec3<f32>(0.0), vec3<f32>(1.0));
+    let tinted = mix(u.surface_color.rgb, blur_rgb, blur_mix);
+    let base_rgb = clamp(tinted + vec3<f32>(grain), vec3<f32>(0.0), vec3<f32>(1.0));
     let rgb = mix(base_rgb, u.specular_color.rgb, rim);
     let alpha = coverage * u.surface_color.a;
 

@@ -66,17 +66,48 @@ pub enum GpuError {
     NoCompatibleAdapter { mode: GpuMode },
 }
 
-/// Enumerates all DX12/compatible `wgpu` adapters on the host machine.
+/// Returns the preferred `wgpu::Backends` mask for this platform (DirectX 12 on Windows 11).
 #[must_use]
-pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {
-    let instance = wgpu::Instance::default();
-    let backends = if cfg!(windows) {
+pub const fn preferred_backends() -> wgpu::Backends {
+    if cfg!(windows) {
         wgpu::Backends::DX12
     } else {
         wgpu::Backends::PRIMARY
-    };
+    }
+}
 
-    let adapters = instance.enumerate_adapters(backends);
+/// Creates a `wgpu::Instance` configured for DirectComposition visual swapchains
+/// (`Dx12SwapchainKind::DxgiFromVisual`) so Windows 11 transparent shell overlays support
+/// true per-pixel `CompositeAlphaMode::PreMultiplied` without a GDI redirection bitmap.
+#[must_use]
+pub fn create_compositor_instance() -> wgpu::Instance {
+    let backends = preferred_backends();
+    let dx12 = wgpu::Dx12BackendOptions {
+        presentation_system: wgpu::wgt::Dx12SwapchainKind::DxgiFromVisual,
+        ..Default::default()
+    };
+    let desc = wgpu::InstanceDescriptor {
+        backends,
+        backend_options: wgpu::BackendOptions {
+            dx12,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    wgpu::Instance::new(&desc)
+}
+
+/// Enumerates all DX12/compatible `wgpu` adapters on the host machine.
+#[must_use]
+pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {
+    let instance = create_compositor_instance();
+    enumerate_adapters_on_instance(&instance)
+}
+
+/// Enumerates adapters from an existing `wgpu::Instance`.
+#[must_use]
+pub fn enumerate_adapters_on_instance(instance: &wgpu::Instance) -> Vec<GpuAdapterDescriptor> {
+    let adapters = instance.enumerate_adapters(preferred_backends());
     adapters
         .into_iter()
         .enumerate()
@@ -98,6 +129,28 @@ pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {
             }
         })
         .collect()
+}
+
+/// Resolves the live `wgpu::Adapter` corresponding to a deterministic `AdapterSelection`.
+#[must_use]
+pub fn resolve_wgpu_adapter(
+    instance: &wgpu::Instance,
+    selection: &AdapterSelection,
+) -> Option<wgpu::Adapter> {
+    let mut adapters = instance.enumerate_adapters(preferred_backends());
+    if selection.present_adapter.index < adapters.len() {
+        let candidate = &adapters[selection.present_adapter.index];
+        if candidate.get_info().name == selection.present_adapter.name {
+            return Some(adapters.swap_remove(selection.present_adapter.index));
+        }
+    }
+    if let Some(pos) = adapters
+        .iter()
+        .position(|a| a.get_info().name == selection.present_adapter.name)
+    {
+        return Some(adapters.swap_remove(pos));
+    }
+    adapters.into_iter().next()
 }
 
 /// Deterministically selects presentation (and optional split compute) adapters for `config`.

@@ -5,6 +5,9 @@
 //! `Ctrl + Shift + Alt + R` Panic Watchdog.
 
 pub mod error;
+pub mod keepawake;
+pub mod live_desktop;
+pub mod overlay_window;
 pub mod panic_hotkey;
 pub mod power_game;
 pub mod priority_boot;
@@ -13,6 +16,13 @@ pub mod shell_cloak;
 pub mod workarea;
 
 pub use error::Win11Error;
+pub use keepawake::{KeepAwakeController, KeepAwakeDuration};
+pub use live_desktop::{
+    activate_or_toggle_window, enumerate_running_windows, minimize_all_windows,
+    primary_lang_id_to_code, query_keyboard_lock_status, KeyboardLockStatus, RunningWindowEntry,
+    SystemTelemetryPoller,
+};
+pub use overlay_window::{ModifiersState, OverlayWindow, PointerButton, ShellInputEvent};
 pub use panic_hotkey::{PanicWatchdog, PANIC_HOTKEY_ID};
 pub use power_game::{classify_rect_against_monitors, detect_foreground_workload, query_power_source};
 pub use priority_boot::{
@@ -119,5 +129,32 @@ mod tests {
             classify_rect_against_monitors(PixelRect::new(100, 100, 1400, 900), &monitors),
             WorkloadState::Desktop
         );
+    }
+
+    #[test]
+    fn keepawake_controller_tracks_timed_expiry_cleanly() {
+        use std::time::{Duration, Instant};
+
+        let mut ka = KeepAwakeController::new();
+        let t0 = Instant::now();
+        assert!(!ka.is_enabled());
+
+        ka.enable(KeepAwakeDuration::Minutes(15), t0);
+        assert!(ka.is_enabled());
+        assert!(ka.remaining(t0 + Duration::from_secs(60)).unwrap() >= Duration::from_secs(14 * 60));
+        assert!(!ka.tick(t0 + Duration::from_secs(10 * 60)));
+        assert!(ka.is_enabled());
+
+        assert!(ka.tick(t0 + Duration::from_secs(15 * 60 + 1)));
+        assert!(!ka.is_enabled());
+        assert!(ka.remaining(t0 + Duration::from_secs(16 * 60)).is_none());
+    }
+
+    #[test]
+    fn keyboard_primary_lang_id_maps_known_codes() {
+        assert_eq!(primary_lang_id_to_code(0x09), "EN");
+        assert_eq!(primary_lang_id_to_code(0x11), "JA");
+        assert_eq!(primary_lang_id_to_code(0x45), "BN");
+        assert_eq!(primary_lang_id_to_code(0xFF), "KB");
     }
 }

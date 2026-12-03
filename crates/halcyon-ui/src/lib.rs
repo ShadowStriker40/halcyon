@@ -1,14 +1,30 @@
-//! `halcyon-ui` — WGSL Liquid Quartz shaders, GPU uniform layouts, interruptible spring
-//! physics, and exact CPU SDF hit-test mirror for Windows 11 `WM_NCHITTEST`.
+//! `halcyon-ui` — DirectX 12 (`wgpu` + DirectComposition) Liquid Quartz compositor,
+//! Dual-Kawase blur, `ab_glyph` font & 32-icon geometric vector atlas, 4-Edge Bar (30 widgets + DnD),
+//! Magnifying/Island/Intellihide macOS Dock, spring physics, and exact CPU SDF `WM_NCHITTEST` mirror.
 
 #![deny(unsafe_code)]
 
+pub mod bar;
+pub mod compositor;
+pub mod dock;
+pub mod glyph_atlas;
 pub mod hit_test;
+pub mod primitives;
 pub mod spring;
 
 use bytemuck::{Pod, Zeroable};
 
+pub use bar::{
+    move_widget_in_config, BarAction, BarDragSession, BarLayoutGeometry, BarPopoutState, BarState,
+    BarTelemetryContext, BarWidgetKind, BarZone, LaidOutWidget, PowerAction, StatusIconKind,
+};
+pub use compositor::{build_shell_frame, AssembledShellFrame, CompositorError, ShellCompositor};
+pub use dock::{
+    compute_raised_cosine_magnification, DockAction, DockItemState, DockState, DockWindowSnapshot,
+};
+pub use glyph_atlas::{CachedGlyph, FontFace, GlyphAtlas, VectorIcon, ATLAS_DIM};
 pub use hit_test::{evaluate_scene_sdf, hit_test_point, smin_circular, HitRect, LiquidHitScene};
+pub use primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
 pub use spring::Spring1D;
 
 /// Embedded WGSL source for the Liquid Quartz screen frame & extruding drawer SDF shader.
@@ -19,6 +35,9 @@ pub const KAWASE_BLUR_WGSL: &str = include_str!("shaders/kawase_blur.wgsl");
 
 /// Embedded WGSL source for the optional Bad Apple luminance UI material mask shader.
 pub const BADAPPLE_MASK_WGSL: &str = include_str!("shaders/badapple_mask.wgsl");
+
+/// Embedded WGSL source for the instanced SDF UI primitives, rings, and glyph/icon atlas shader.
+pub const UI_PRIMITIVES_WGSL: &str = include_str!("shaders/ui_primitives.wgsl");
 
 /// Per-rect GPU uniform matching `LiquidRectUniform` in `liquid_frame.wgsl`.
 #[repr(C)]
@@ -52,7 +71,7 @@ impl Default for LiquidFrameUniforms {
             surface_color: [0.043, 0.055, 0.078, 0.72],
             specular_color: [1.0, 1.0, 1.0, 0.08],
             frame_borders: [44.0, 8.0, 8.0, 8.0],
-            frame_params: [22.0, 1.0, 0.015, 0.0],
+            frame_params: [22.0, 1.0, 0.015, 0.34],
             rects: [LiquidRectUniform::default(); 16],
         }
     }
@@ -62,6 +81,19 @@ impl Default for LiquidFrameUniforms {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+    use halcyon_config::{BarConfig, DockConfig, HalcyonConfig, ScreenEdge};
+    use halcyon_gpu::PowerGovernor;
+    use halcyon_theme::builtin_preset;
+    use std::path::Path;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn gpu_uniforms_and_instances_respect_wgsl_16_byte_alignment() {
+        assert_eq!(std::mem::size_of::<LiquidRectUniform>() % 16, 0);
+        assert_eq!(std::mem::size_of::<LiquidFrameUniforms>() % 16, 0);
+        assert_eq!(std::mem::size_of::<UiInstanceRaw>() % 16, 0);
+        assert_eq!(std::mem::size_of::<UiScreenUniforms>() % 16, 0);
+    }
 
     #[test]
     fn spring_converges_and_reverses_smoothly_midflight() {
@@ -72,7 +104,6 @@ mod tests {
         }
         assert!(s.value > 0.1 && s.velocity > 0.0);
 
-        // Mid-flight reversal preserves velocity momentarily before turning cleanly back to 0.
         s.set_target(0.0);
         for _ in 0..120 {
             if !s.step(1.0 / 120.0) {
@@ -101,18 +132,187 @@ mod tests {
             }],
         };
 
-        // Left Bar (x = 20) catches pointer.
         assert!(hit_test_point(&scene, 20.0, 540.0));
-        // Top Dashboard drawer catches pointer.
         assert!(hit_test_point(&scene, 960.0, 120.0));
-        // Open center desktop passes clicks through cleanly (HTTRANSPARENT).
         assert!(!hit_test_point(&scene, 960.0, 600.0));
     }
 
     #[test]
     fn embedded_wgsl_shaders_are_non_empty() {
         assert!(LIQUID_FRAME_WGSL.contains("fn smin_circular"));
+        assert!(LIQUID_FRAME_WGSL.contains("backdrop_tex"));
         assert!(KAWASE_BLUR_WGSL.contains("fn fs_upsample"));
         assert!(BADAPPLE_MASK_WGSL.contains("fn fs_main"));
+        assert!(UI_PRIMITIVES_WGSL.contains("fn sd_rounded_rect"));
+    }
+
+    #[test]
+    fn glyph_atlas_bakes_all_32_vector_icons_and_enforces_tabular_mono_digits() {
+        let mut atlas = GlyphAtlas::new();
+        assert_eq!(VectorIcon::ALL.len(), 32);
+        for &icon in VectorIcon::ALL {
+            let uv = atlas.icon_uv(icon);
+            assert!(uv[2] > uv[0] && uv[3] > uv[1], "icon {icon:?} missing from atlas");
+        }
+        assert!(atlas.pixels().iter().any(|&p| p > 200));
+
+        // Load bundled fonts relative to workspace crate directory when present.
+        let fonts_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+        if fonts_dir.is_dir() {
+            atlas.load_bundled_fonts(&fonts_dir);
+            assert!(atlas.has_font(FontFace::DisplaySans));
+            assert!(atlas.has_font(FontFace::MonoTabular));
+        }
+
+        // Strict tabular numeral invariance: "11:11" and "88:88" must have identical horizontal width.
+        let (w_ones, _) = atlas.measure_text(FontFace::MonoTabular, "11:11", 14.0);
+        let (w_eights, _) = atlas.measure_text(FontFace::MonoTabular, "88:88", 14.0);
+        assert!(
+            (w_ones - w_eights).abs() < 0.01,
+            "tabular digits drifted: {w_ones} vs {w_eights}"
+        );
+    }
+
+    #[test]
+    fn bar_supports_all_30_builtin_widgets_collision_free_zones_and_dnd() {
+        assert_eq!(BarWidgetKind::BUILTIN_IDS.len(), 30);
+        for &id in BarWidgetKind::BUILTIN_IDS {
+            let parsed = BarWidgetKind::from_id(id);
+            assert!(
+                !matches!(parsed, BarWidgetKind::PluginWidget(_)),
+                "built-in widget `{id}` parsed as plugin"
+            );
+        }
+
+        let mut cfg = BarConfig {
+            edge: ScreenEdge::Top,
+            thickness_px: 44.0,
+            ..BarConfig::default()
+        };
+        let mut bar = BarState::new();
+        let ctx = BarTelemetryContext::default();
+        bar.recompute_layout(1920.0, 1080.0, &cfg, false, 1.0, &ctx);
+
+        // Verify left, center, and right zones never overlap horizontally.
+        let left_max_x = bar
+            .layout
+            .widgets
+            .iter()
+            .filter(|w| w.zone == BarZone::Left)
+            .map(|w| w.x + w.w)
+            .fold(0.0_f32, f32::max);
+        let center_min_x = bar
+            .layout
+            .widgets
+            .iter()
+            .filter(|w| w.zone == BarZone::Center)
+            .map(|w| w.x)
+            .fold(f32::MAX, f32::min);
+        let right_min_x = bar
+            .layout
+            .widgets
+            .iter()
+            .filter(|w| w.zone == BarZone::Right && !matches!(w.kind, BarWidgetKind::ShowDesktop))
+            .map(|w| w.x)
+            .fold(f32::MAX, f32::min);
+        assert!(left_max_x < center_min_x);
+        assert!(center_min_x < right_min_x);
+
+        // Test live placement mutation across zones.
+        assert!(move_widget_in_config(&mut cfg, "gpuModePill", BarZone::Left, Some("workspaces")));
+        assert_eq!(cfg.left_widgets[1], "gpuModePill");
+        assert!(!cfg.right_widgets.iter().any(|w| w == "gpuModePill"));
+    }
+
+    #[test]
+    fn dock_raised_cosine_magnification_and_intellihide_dodge_work_cleanly() {
+        let peak = compute_raised_cosine_magnification(120.0, 100.0, 148.0, 48.0, 8.0, 1.5);
+        assert!((peak - 1.5).abs() < 0.001);
+        let far = compute_raised_cosine_magnification(500.0, 100.0, 148.0, 48.0, 8.0, 1.5);
+        assert!((far - 1.0).abs() < 0.001);
+        let mid = compute_raised_cosine_magnification(175.0, 100.0, 148.0, 48.0, 8.0, 1.5);
+        assert!(mid > 1.05 && mid < 1.48);
+
+        let dock_cfg = DockConfig {
+            enabled: true,
+            edge: ScreenEdge::Bottom,
+            intellihide: true,
+            ..DockConfig::default()
+        };
+        let mut dock = DockState::new();
+        let overlapping_window = vec![DockWindowSnapshot {
+            hwnd_id: 101,
+            title: "Visual Studio Code".to_string(),
+            app_id: "code".to_string(),
+            rect_px: [0, 0, 1920, 1080],
+            is_focused: true,
+            is_minimized: false,
+        }];
+        dock.sync_windows(&dock_cfg, &overlapping_window);
+        let t0 = Instant::now();
+        for i in 0..40 {
+            dock.tick(
+                1.0 / 60.0,
+                t0 + Duration::from_millis(i * 16),
+                1920.0,
+                1080.0,
+                1.0,
+                &dock_cfg,
+                &overlapping_window,
+                false,
+            );
+        }
+        assert!(dock.dodging);
+        assert!(dock.reveal_spring.value < 0.25);
+
+        // Moving pointer to the bottom edge hot-strip reveals the dock cleanly.
+        dock.handle_pointer_move(960.0, 1079.0, 1920.0, 1080.0, &dock_cfg, t0 + Duration::from_secs(2));
+        for i in 0..40 {
+            dock.tick(
+                1.0 / 60.0,
+                t0 + Duration::from_secs(3) + Duration::from_millis(i * 16),
+                1920.0,
+                1080.0,
+                1.0,
+                &dock_cfg,
+                &overlapping_window,
+                false,
+            );
+        }
+        assert!(dock.reveal_spring.value > 0.75);
+    }
+
+    #[test]
+    fn build_shell_frame_assembles_primitives_and_passthrough_hit_scene() {
+        let cfg = HalcyonConfig::default();
+        let palette = builtin_preset(&cfg.appearance.active_scheme, cfg.appearance.dark_mode);
+        let budget = PowerGovernor::new(cfg.gpu_power.clone(), 120).evaluate();
+        let mut atlas = GlyphAtlas::new();
+        let mut bar = BarState::new();
+        let mut dock = DockState::new();
+        let ctx = BarTelemetryContext::default();
+        let now = Instant::now();
+
+        bar.recompute_layout(1920.0, 1080.0, &cfg.bar, cfg.appearance.islands_mode, 1.0, &ctx);
+        dock.sync_windows(&cfg.dock, &[]);
+        dock.tick(1.0 / 60.0, now, 1920.0, 1080.0, 1.0, &cfg.dock, &[], false);
+
+        let frame = build_shell_frame(
+            1920.0,
+            1080.0,
+            1.0,
+            &cfg,
+            &palette,
+            &budget,
+            &bar,
+            &dock,
+            &mut atlas,
+            &ctx,
+        );
+
+        assert!(!frame.draw_list.is_empty());
+        // Left Bar catches clicks; center desktop passes clicks straight through.
+        assert!(hit_test_point(&frame.hit_scene, 20.0, 540.0));
+        assert!(!hit_test_point(&frame.hit_scene, 960.0, 540.0));
     }
 }

@@ -3,16 +3,16 @@ title: "halcyon-win11 API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
-files: 8
-loc: 1209
+files: 11
+loc: 2284
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
 
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
-> **Internal Dependencies:** [[halcyon-config]], [[halcyon-gpu]]
-> **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `windows-sys`
-> **Size:** 8 files, 1209 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Internal Dependencies:** [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-ui]]
+> **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows-sys`
+> **Size:** 11 files, 2284 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -31,22 +31,206 @@ pub enum Win11Error {
 }
 ```
 
-### `crates/halcyon-win11/src/lib.rs` (124 LOC)
+### `crates/halcyon-win11/src/keepawake.rs` (133 LOC)
+```rust
+// L10
+pub enum KeepAwakeDuration {
+  Indefinite,
+  Minutes(u32),
+}
+// L18
+pub struct KeepAwakeController {
+  enabled: bool,
+  duration: KeepAwakeDuration,
+  expires_at: Option<Instant>,
+}
+// L33
+pub const fn new() -> Self {
+  Self {
+  enabled: false,
+  duration: KeepAwakeDuration::Indefinite,
+  expires_at: None,
+  }
+}
+// L43
+pub const fn is_enabled(&self) -> bool {
+  self.enabled
+}
+// L49
+pub const fn duration(&self) -> KeepAwakeDuration {
+  self.duration
+}
+// L54
+pub fn enable(&mut self, duration: KeepAwakeDuration, now: Instant)
+// L66
+pub fn disable(&mut self)
+// L76
+pub fn toggle(&mut self, now: Instant) -> bool
+// L86
+pub fn tick(&mut self, now: Instant) -> bool
+// L96
+pub fn remaining(&self, now: Instant) -> Option<Duration>
+```
+
+### `crates/halcyon-win11/src/lib.rs` (161 LOC)
 ```rust
 // L7
 pub mod error;
 // L8
-pub mod panic_hotkey;
+pub mod keepawake;
 // L9
-pub mod power_game;
+pub mod live_desktop;
 // L10
-pub mod priority_boot;
+pub mod overlay_window;
 // L11
-pub mod restore_journal;
+pub mod panic_hotkey;
 // L12
-pub mod shell_cloak;
+pub mod power_game;
 // L13
+pub mod priority_boot;
+// L14
+pub mod restore_journal;
+// L15
+pub mod shell_cloak;
+// L16
 pub mod workarea;
+```
+
+### `crates/halcyon-win11/src/live_desktop.rs` (409 LOC)
+```rust
+// L12
+pub struct RunningWindowEntry {
+  pub hwnd_id: usize,
+  pub title: String,
+  pub app_id: String,
+  pub rect: PixelRect,
+  pub is_focused: bool,
+  pub is_minimized: bool,
+}
+// L23
+pub struct KeyboardLockStatus {
+  pub layout_code: String,
+  pub caps_lock: bool,
+  pub num_lock: bool,
+}
+// L41
+pub fn enumerate_running_windows(ignore_hwnd: usize) -> Vec<RunningWindowEntry>
+// L136
+pub fn activate_or_toggle_window(hwnd_id: usize) -> bool
+// L168
+pub fn minimize_all_windows(ignore_hwnd: usize) -> usize
+// L194
+pub fn query_keyboard_lock_status() -> KeyboardLockStatus
+// L223
+pub const fn primary_lang_id_to_code(primary_lang_id: u16) -> &'static str {
+  match primary_lang_id {
+  0x09 => "EN",
+  0x07 => "DE",
+  0x0C => "FR",
+  0x0A => "ES",
+  0x10 => "IT",
+  0x16 => "PT",
+  0x19 => "RU",
+  0x11 => "JA",
+  0x12 => "KO",
+  0x04 => "ZH",
+  0x45 => "BN",
+  0x39 => "HI",
+  0x01 => "AR",
+  0x1F => "TR",
+  0x15 => "PL",
+  0x13 => "NL",
+  0x1D => "SV",
+  _ => "KB",
+  }
+}
+// L248
+pub struct SystemTelemetryPoller {
+  prev_idle: u64,
+  prev_kernel: u64,
+  prev_user: u64,
+  initialized: bool,
+}
+// L258
+pub const fn new() -> Self {
+  Self {
+  prev_idle: 0,
+  prev_kernel: 0,
+  prev_user: 0,
+  initialized: false,
+  }
+}
+// L268
+pub fn sample(&mut self) -> TelemetrySnapshot
+```
+
+### `crates/halcyon-win11/src/overlay_window.rs` (496 LOC)
+```rust
+// L22
+pub enum PointerButton {
+  Left,
+  Right,
+  Middle,
+}
+// L30
+pub struct ModifiersState {
+  pub ctrl: bool,
+  pub shift: bool,
+  pub alt: bool,
+  pub win: bool,
+}
+// L39
+pub enum ShellInputEvent {
+  PointerMove {
+  x: f32,
+  y: f32,
+  },
+  PointerLeave,
+  PointerButton {
+  x: f32,
+  y: f32,
+  button: PointerButton,
+  pressed: bool,
+  modifiers: ModifiersState,
+  },
+  MouseWheel {
+  x: f32,
+  y: f32,
+  delta_x: f32,
+  delta_y: f32,
+  },
+  DpiScaleChanged {
+  scale: f32,
+  new_bounds: PixelRect,
+  },
+  DisplayTopologyChanged,
+}
+// L77
+pub struct OverlayWindow {
+  hwnd_raw: usize,
+  hinstance_raw: usize,
+  bounds: Arc<RwLock<PixelRect>>,
+  dpi_scale: Arc<RwLock<f32>>,
+  hit_scene: Arc<RwLock<LiquidHitScene>>,
+  events: Arc<Mutex<VecDeque<ShellInputEvent>>>,
+  ctx_ptr: usize,
+}
+// L97
+pub fn create( bounds: PixelRect, initial_scene: LiquidHitScene, ) -> Result<Arc<Self>, Win11Error>
+// L125
+pub fn update_hit_scene(&self, scene: LiquidHitScene)
+// L133
+pub fn test_local_hit(&self, x: f32, y: f32) -> bool
+// L141
+pub fn pump_events(&self) -> Vec<ShellInputEvent>
+// L167
+pub fn bounds(&self) -> PixelRect
+// L173
+pub fn dpi_scale(&self) -> f32
+// L179
+pub const fn hwnd_id(&self) -> usize {
+  self.hwnd_raw
+}
 ```
 
 ### `crates/halcyon-win11/src/panic_hotkey.rs` (150 LOC)

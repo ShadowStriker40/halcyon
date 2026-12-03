@@ -16,5 +16,5 @@ Halcyon's Rust & WGSL implementation is freshly written for Windows 11 DirectX 1
    - Inspiration for the Bad Apple luminance UI material masking shader concept and horizontal bar/dock workflows.
 3. **Google Sans Flex (`googlefonts/googlesans-flex` — SIL Open Font License 1.1):**
    - Variable display and interface typeface bundled under `assets/fonts/`.
-4. **JetBrains Mono (SIL Open Font License 1.1) & Material Symbols (Apache-2.0):**
-   - Tabular numeric monospace typography and vector UI iconography standards referenced in `DESIGN.md`.
+4. **JetBrains Mono (JetBrains s.r.o. — SIL Open Font License 1.1) & Material Symbols (Apache-2.0):**
+   - Tabular numeric monospace typeface (`JetBrainsMono-Medium.ttf` + `JetBrainsMono-OFL.txt`) bundled under `assets/fonts/`, paired with uniform-stroke geometric vector UI icons.

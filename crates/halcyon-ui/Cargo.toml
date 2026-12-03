@@ -12,8 +12,13 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+ab_glyph.workspace = true
 bytemuck.workspace = true
 halcyon-config.workspace = true
 halcyon-gpu.workspace = true
+halcyon-services.workspace = true
 halcyon-theme.workspace = true
 serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+wgpu.workspace = true

@@ -15,10 +15,13 @@ workspace = true
 chrono.workspace = true
 halcyon-config.workspace = true
 halcyon-gpu.workspace = true
+halcyon-services.workspace = true
+halcyon-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+wgpu.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true

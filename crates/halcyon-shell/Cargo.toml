@@ -17,6 +17,7 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
+chrono.workspace = true
 clap.workspace = true
 halcyon-audio.workspace = true
 halcyon-config.workspace = true
