@@ -9,14 +9,15 @@ tags: [cortex, architecture, rust]
 # Halcyon Live Project State
 
 - **Project:** Halcyon (`github.com/ShadowStriker40/halcyon`, `GPL-3.0-or-later`, Author: **ShadowStriker40**)
-- **Active Wave:** **Wave 1 Complete (Local Verified — Ready for GitHub Actions Cloud Build)** -> Next: **Wave 2**
+- **Active Wave:** **Wave 1 Verified Green on CI** (Run [`47092162548`](https://github.com/ShadowStriker40/halcyon/actions/runs/47092162548), artifact `Halcyon-Windows11-x64` — 31.48 MB) -> **Starting Wave 2**
 - **Build Target:** Windows 11 x86_64 via GitHub Actions Cloud CI (`windows-latest` -> `Halcyon-Setup-x64.exe` + `Halcyon-Portable-x64.zip`)
+- **Latest Verified CI:** `PASS` — Commit `caf023d` / Run `47092162548` / Artifact ID `15711182363` (`Halcyon-Windows11-x64`, 33,007,657 bytes)
 - **Related:** [[index]], [[CODE_GRAPH]], [[03-adaptive-gpu-and-power-governor]], [[04-win11-deep-integration]]
 
 ## Wave Progress Ledger
 - [x] Reference teardown of `caelestia-dots`, `caelestia-kde` (v2.7.6 + `port/Rust-v2`), `midnight-shell`, and `quickshell`
 - [x] Architectural alignment (`/grill-me` 6 decisions locked)
-- [x] **Wave 1 (Complete):** Cortex Memory System (`AGENTS.md`, `.wiki/`, `sync-cortex.mjs`), WCAG-linted `DESIGN.md` (0 errors, 0 warnings), curated assets (179 files), complete `halcyon-config`, `halcyon-theme`, `halcyon-gpu`, `halcyon-win11` core + Panic Restore, `halcyon-wm`, `halcyon-audio`, `halcyon-services`, `halcyon-ui` WGSL shaders & SDF hit-test, `halcyon-shell` + `halcyon-studio` binaries, NSIS + Portable packaging, and GitHub Actions CI/CD workflow.
+- [x] **Wave 1 (Verified Green on CI):** Cortex Memory System (`AGENTS.md`, `.wiki/`, `sync-cortex.mjs`), WCAG-linted `DESIGN.md` (0 errors, 0 warnings), curated assets (179 files), complete `halcyon-config`, `halcyon-theme`, `halcyon-gpu`, `halcyon-win11` core + Panic Restore, `halcyon-wm`, `halcyon-audio`, `halcyon-services`, `halcyon-ui` WGSL shaders & SDF hit-test, `halcyon-shell` + `halcyon-studio` binaries, NSIS `Halcyon-Setup-x64.exe` + `Halcyon-Portable-x64.zip` verified on GitHub Actions `windows-latest` (Run `47092162548`).
 - [ ] **Wave 2:** DirectComposition DX12 Liquid Quartz Frame, Dual-Kawase Blur, 4-Edge Bar (26+ Widgets & DnD), Magnifying Dock
 - [ ] **Wave 3:** Morphing Drawers, Command Launcher (`Win` + 3-Finger Touchpad Tap), 6 OSD Styles, Top Dashboard (Media, WASAPI Visualizer, Sparklines, Weather, Notes, Wallhaven, ConPTY Terminal)
 - [ ] **Wave 4:** Hybrid Window Manager (`Ctrl+Drag` Tear-Off Float, 9 Workspaces, 3/4-Finger Swipe), `Win+Tab` Live Thumbnail Overview, AI/Notification Sidebar, Utilities & Nearby Quick Share
