@@ -1,0 +1,19 @@
+[package]
+name = "halcyon-ui"
+description = "DX12 WGSL Liquid Quartz shaders (circular smin, Dual-Kawase blur, Bad Apple mask), interruptible spring physics, and SDF WM_NCHITTEST evaluator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+halcyon-config.workspace = true
+halcyon-gpu.workspace = true
+halcyon-theme.workspace = true
+serde.workspace = true

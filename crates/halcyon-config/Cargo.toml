@@ -1,0 +1,25 @@
+[package]
+name = "halcyon-config"
+description = "24-domain typed configuration, motion profiles, GPU/power policy, quarantine recovery, and live file watching for Halcyon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono.workspace = true
+dirs.workspace = true
+notify = "8.0"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

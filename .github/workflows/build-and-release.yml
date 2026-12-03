@@ -1,0 +1,104 @@
+name: Build, Verify & Package Halcyon (Windows 11)
+
+on:
+  push:
+    branches: [main, dev]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-package:
+    name: Windows 11 x64 (Rust + DX12 + Installers)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Halcyon
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (DESIGN.md & Cortex Checks)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify DESIGN.md Tokens & WCAG Contrast
+        shell: pwsh
+        run: npx -y -p @google/design.md designmd lint DESIGN.md
+
+      - name: Verify Halcyon Cortex AST & API Cards Sync
+        shell: pwsh
+        run: node scripts/sync-cortex.mjs --check
+
+      - name: Install Stable Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo Workspace
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check Formatting (Advisory)
+        shell: pwsh
+        continue-on-error: true
+        run: cargo fmt --all -- --check
+
+      - name: Clippy Strict Lint Gate
+        shell: pwsh
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Full Workspace Unit Test Suite
+        shell: pwsh
+        run: cargo test --workspace --all-targets
+
+      - name: Build Optimized Release Binaries (LTO)
+        shell: pwsh
+        run: cargo build --workspace --release
+
+      - name: Package Portable ZIP (Halcyon-Portable-x64.zip)
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File installer/package-portable.ps1
+
+      - name: Build One-Click Installer (Halcyon-Setup-x64.exe)
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files (x86)\NSIS") {
+            $env:PATH = "C:\Program Files (x86)\NSIS;$env:PATH"
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          makensis /DVERSION=0.1.0 installer/halcyon.nsi
+
+      - name: Verify Packaged Artifacts
+        shell: pwsh
+        run: |
+          $exe = Get-Item "dist/Halcyon-Setup-x64.exe"
+          $zip = Get-Item "dist/Halcyon-Portable-x64.zip"
+          Write-Host "Setup EXE   : $($exe.FullName) ($([math]::Round($exe.Length / 1MB, 2)) MB)"
+          Write-Host "Portable ZIP: $($zip.FullName) ($([math]::Round($zip.Length / 1MB, 2)) MB)"
+          if ($exe.Length -lt 100KB -or $zip.Length -lt 100KB) {
+            throw "Packaged artifact size unexpectedly small!"
+          }
+
+      - name: Upload Cloud Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Halcyon-Windows11-x64
+          path: |
+            dist/Halcyon-Setup-x64.exe
+            dist/Halcyon-Portable-x64.zip
+          retention-days: 30
+
+      - name: Publish GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/Halcyon-Setup-x64.exe
+            dist/Halcyon-Portable-x64.zip

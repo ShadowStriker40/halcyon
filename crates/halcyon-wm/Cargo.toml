@@ -1,0 +1,17 @@
+[package]
+name = "halcyon-wm"
+description = "Hybrid Window Manager: 9 virtual workspaces, Dwindle & Master-Stack tiling, and Ctrl+Drag persistent Tear-Off Floating"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+halcyon-config.workspace = true
+halcyon-win11.workspace = true
+serde.workspace = true

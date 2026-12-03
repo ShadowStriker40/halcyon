@@ -1,0 +1,123 @@
+//! `halcyon-win11` — Safe Rust Windows 11 OS integration layer.
+//!
+//! All Win32/WinRT FFI calls in Halcyon are strictly isolated inside this crate behind
+//! safe, testable APIs backed by the transactional `RestoreJournal` and isolated
+//! `Ctrl + Shift + Alt + R` Panic Watchdog.
+
+pub mod error;
+pub mod panic_hotkey;
+pub mod power_game;
+pub mod priority_boot;
+pub mod restore_journal;
+pub mod shell_cloak;
+pub mod workarea;
+
+pub use error::Win11Error;
+pub use panic_hotkey::{PanicWatchdog, PANIC_HOTKEY_ID};
+pub use power_game::{classify_rect_against_monitors, detect_foreground_workload, query_power_source};
+pub use priority_boot::{
+    configure_fast_boot_process, generate_boot_task_xml, register_boot_task, unregister_boot_task,
+    BOOT_TASK_NAME,
+};
+pub use restore_journal::{RestoreJournal, RestoreJournalState, SavedMonitorWorkArea};
+pub use shell_cloak::{
+    emergency_restore_windows_shell, engage_takeover, launch_file_explorer_window,
+    validate_pure_shell_binary, ShellTakeoverReport,
+};
+pub use workarea::{
+    apply_primary_workarea, compute_halcyon_workarea, enumerate_monitors, MonitorInfo, PixelRect,
+};
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+    use halcyon_config::{BarConfig, FrameConfig, ScreenEdge, ShellTakeoverMode};
+    use halcyon_gpu::WorkloadState;
+    use std::path::Path;
+    use tempfile::TempDir;
+
+    #[test]
+    fn restore_journal_tracks_unclean_crash_and_clean_recovery() {
+        let tmp = TempDir::new().unwrap();
+        let journal = RestoreJournal::new(tmp.path().join("restore-journal.json"));
+        assert!(!journal.needs_crash_recovery().unwrap());
+
+        let state = RestoreJournalState {
+            active_session: true,
+            takeover_mode: ShellTakeoverMode::DeepCloak,
+            primary_taskbar_was_visible: true,
+            secondary_taskbars_cloaked: 1,
+            ..RestoreJournalState::default()
+        };
+        journal.record(&state).unwrap();
+        assert!(journal.needs_crash_recovery().unwrap());
+
+        journal.mark_restored().unwrap();
+        assert!(!journal.needs_crash_recovery().unwrap());
+    }
+
+    #[test]
+    fn pure_shell_guard_refuses_nonexistent_executable() {
+        let missing = Path::new("C:/definitely/missing/halcyon-shell.exe");
+        let err = validate_pure_shell_binary(missing).unwrap_err();
+        assert!(matches!(err, Win11Error::MissingShellExecutable(_)));
+    }
+
+    #[test]
+    fn workarea_reserves_frame_and_bar_with_dpi_scaling() {
+        let monitor = MonitorInfo {
+            device_name: r"\\.\DISPLAY1".to_string(),
+            bounds: PixelRect::new(0, 0, 2560, 1440),
+            work_area: PixelRect::new(0, 0, 2560, 1400),
+            is_primary: true,
+        };
+        let frame = FrameConfig {
+            enabled: true,
+            thickness_px: 8.0,
+            reserve_workarea: true,
+            ..FrameConfig::default()
+        };
+        let bar = BarConfig {
+            enabled: true,
+            edge: ScreenEdge::Left,
+            thickness_px: 44.0,
+            ..BarConfig::default()
+        };
+
+        let wa = compute_halcyon_workarea(&monitor, &frame, &bar, 1.5);
+        assert_eq!(wa.left, 66); // 44 * 1.5
+        assert_eq!(wa.top, 12); // 8 * 1.5
+        assert_eq!(wa.right, 2560 - 12);
+        assert_eq!(wa.bottom, 1440 - 12);
+    }
+
+    #[test]
+    fn boot_task_xml_escapes_paths_and_sets_logon_trigger() {
+        let xml = generate_boot_task_xml(
+            Path::new(r"C:\Program Files\Halcyon & Shell\halcyon-shell.exe"),
+            "--enable --high-priority",
+        );
+        assert!(xml.contains("<LogonTrigger>"));
+        assert!(xml.contains("<Priority>4</Priority>"));
+        assert!(xml.contains("Halcyon &amp; Shell"));
+    }
+
+    #[test]
+    fn fullscreen_classifier_detects_edge_to_edge_window() {
+        let monitors = vec![MonitorInfo {
+            device_name: "DISPLAY1".to_string(),
+            bounds: PixelRect::new(0, 0, 1920, 1080),
+            work_area: PixelRect::new(0, 0, 1920, 1040),
+            is_primary: true,
+        }];
+        assert_eq!(
+            classify_rect_against_monitors(PixelRect::new(0, 0, 1920, 1080), &monitors),
+            WorkloadState::FullscreenApp
+        );
+        assert_eq!(
+            classify_rect_against_monitors(PixelRect::new(100, 100, 1400, 900), &monitors),
+            WorkloadState::Desktop
+        );
+    }
+}

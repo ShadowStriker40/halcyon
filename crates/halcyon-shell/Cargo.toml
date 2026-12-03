@@ -1,0 +1,31 @@
+[package]
+name = "halcyon-shell"
+description = "High-priority Windows 11 desktop shell daemon (halcyon-shell.exe)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "halcyon-shell"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+halcyon-audio.workspace = true
+halcyon-config.workspace = true
+halcyon-gpu.workspace = true
+halcyon-services.workspace = true
+halcyon-theme.workspace = true
+halcyon-ui.workspace = true
+halcyon-win11.workspace = true
+halcyon-wm.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

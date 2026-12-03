@@ -1,0 +1,295 @@
+﻿{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Liquid Quartz & Adaptive Chroma — a tactile smoked-quartz desktop shell and precision control studio for Windows 11.",
+  "color": {
+    "$type": "color",
+    "primary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.486,
+          0.769,
+          0.98
+        ],
+        "hex": "#7cc4fa"
+      }
+    },
+    "primary-hover": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.639,
+          0.843,
+          0.992
+        ],
+        "hex": "#a3d7fd"
+      }
+    },
+    "secondary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.898,
+          0.71,
+          0.404
+        ],
+        "hex": "#e5b567"
+      }
+    },
+    "surface": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.043,
+          0.055,
+          0.078
+        ],
+        "hex": "#0b0e14"
+      }
+    },
+    "surface-elevated": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.078,
+          0.098,
+          0.137
+        ],
+        "hex": "#141923"
+      }
+    },
+    "surface-container": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.11,
+          0.137,
+          0.192
+        ],
+        "hex": "#1c2331"
+      }
+    },
+    "ink-primary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.929,
+          0.949,
+          0.973
+        ],
+        "hex": "#edf2f8"
+      }
+    },
+    "ink-muted": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.608,
+          0.659,
+          0.741
+        ],
+        "hex": "#9ba8bd"
+      }
+    },
+    "ink-inverse": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.035,
+          0.047,
+          0.071
+        ],
+        "hex": "#090c12"
+      }
+    },
+    "border-hairline": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.165,
+          0.204,
+          0.278
+        ],
+        "hex": "#2a3447"
+      }
+    },
+    "danger": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.973,
+          0.443,
+          0.443
+        ],
+        "hex": "#f87171"
+      }
+    },
+    "success": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.29,
+          0.871,
+          0.502
+        ],
+        "hex": "#4ade80"
+      }
+    }
+  },
+  "spacing": {
+    "$type": "dimension",
+    "xs": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "sm": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "xl": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    }
+  },
+  "rounded": {
+    "$type": "dimension",
+    "xs": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "sm": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      }
+    },
+    "frame": {
+      "$value": {
+        "value": 26,
+        "unit": "px"
+      }
+    },
+    "pill": {
+      "$value": {
+        "value": 999,
+        "unit": "px"
+      }
+    }
+  },
+  "typography": {
+    "display-clock": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Google Sans Flex",
+        "fontSize": {
+          "value": 4,
+          "unit": "rem"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.03,
+          "unit": "em"
+        }
+      }
+    },
+    "h1": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Google Sans Flex",
+        "fontSize": {
+          "value": 1.75,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": -0.02,
+          "unit": "em"
+        }
+      }
+    },
+    "title-md": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Google Sans Flex",
+        "fontSize": {
+          "value": 1.125,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": -0.01,
+          "unit": "em"
+        }
+      }
+    },
+    "body-md": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Google Sans Flex",
+        "fontSize": {
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "fontWeight": 400
+      }
+    },
+    "label-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Google Sans Flex",
+        "fontSize": {
+          "value": 0.75,
+          "unit": "rem"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": 0.02,
+          "unit": "em"
+        }
+      }
+    },
+    "mono-metric": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "JetBrains Mono",
+        "fontSize": {
+          "value": 0.875,
+          "unit": "rem"
+        },
+        "fontWeight": 500
+      }
+    }
+  }
+}

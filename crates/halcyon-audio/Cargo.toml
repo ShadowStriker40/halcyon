@@ -1,0 +1,16 @@
+[package]
+name = "halcyon-audio"
+description = "Logarithmic FFT Cava-grade audio spectrum analyzer, BeatTracker, CoreAudio mixer contracts, and UI soundscape engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rustfft.workspace = true
+serde.workspace = true
