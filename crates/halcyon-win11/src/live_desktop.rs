@@ -71,7 +71,7 @@ pub fn enumerate_running_windows(ignore_hwnd: usize) -> Vec<RunningWindowEntry> 
             let mut cloaked: u32 = 0;
             let hr = DwmGetWindowAttribute(
                 hwnd,
-                DWMWA_CLOAKED,
+                DWMWA_CLOAKED as u32,
                 (&mut cloaked as *mut u32).cast(),
                 size_of::<u32>() as u32,
             );
