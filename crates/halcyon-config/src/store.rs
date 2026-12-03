@@ -73,7 +73,7 @@ impl ConfigStore {
         })?;
         let parsed: HalcyonConfig = toml::from_str(&raw).map_err(|source| ConfigError::TomlParse {
             path: self.paths.config_file.clone(),
-            source,
+            source: Box::new(source),
         })?;
         match self.current.write() {
             Ok(mut guard) => *guard = parsed.clone(),

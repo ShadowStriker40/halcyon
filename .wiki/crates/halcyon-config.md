@@ -27,7 +27,7 @@ pub enum ConfigError {
   },
   TomlParse {
   path: PathBuf,
-  source: toml::de::Error,
+  source: Box<toml::de::Error>,
   },
   TomlSerialize(#[from] toml::ser::Error),
   MotionJson {

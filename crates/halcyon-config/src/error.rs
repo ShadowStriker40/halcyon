@@ -23,7 +23,7 @@ pub enum ConfigError {
     TomlParse {
         path: PathBuf,
         #[source]
-        source: toml::de::Error,
+        source: Box<toml::de::Error>,
     },
 
     /// Failed to serialize configuration to TOML.
