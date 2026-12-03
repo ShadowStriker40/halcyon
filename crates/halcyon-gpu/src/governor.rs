@@ -5,21 +5,16 @@ use serde::{Deserialize, Serialize};
 use halcyon_config::{GpuMode, GpuPowerConfig};
 
 /// Live electrical power state reported by Windows (`GetSystemPowerStatus`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum PowerSource {
     /// Wall / AC adapter connected.
+    #[default]
     Ac,
     /// Unplugged on laptop battery.
     DcBattery {
         percent: u8,
         windows_battery_saver: bool,
     },
-}
-
-impl Default for PowerSource {
-    fn default() -> Self {
-        Self::Ac
-    }
 }
 
 /// Active desktop foreground workload detected by `halcyon-win11`.
@@ -209,7 +204,7 @@ impl PowerGovernor {
             },
             GpuMode::DedicatedGpu => RenderBudget {
                 effective_mode: EffectiveRenderMode::DedicatedGpu,
-                blur_passes: ac_blur.max(2).min(3),
+                blur_passes: ac_blur.clamp(2, 3),
                 active_fps_cap: native_cap,
                 visualizer_fps_cap: native_cap.min(240),
                 idle_zero_fps: self.config.idle_zero_fps_pacing,
@@ -235,7 +230,7 @@ impl PowerGovernor {
             },
             GpuMode::SplitHybrid => RenderBudget {
                 effective_mode: EffectiveRenderMode::SplitHybrid,
-                blur_passes: ac_blur.max(2).min(3),
+                blur_passes: ac_blur.clamp(2, 3),
                 active_fps_cap: native_cap,
                 visualizer_fps_cap: native_cap.min(120),
                 idle_zero_fps: self.config.idle_zero_fps_pacing,

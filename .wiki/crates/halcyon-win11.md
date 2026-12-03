@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
 files: 8
-loc: 1211
+loc: 1209
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 1211
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
 > **Internal Dependencies:** [[halcyon-config]], [[halcyon-gpu]]
 > **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `windows-sys`
-> **Size:** 8 files, 1211 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 8 files, 1209 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -128,7 +128,7 @@ pub fn needs_crash_recovery(&self) -> Result<bool, Win11Error>
 pub fn mark_restored(&self) -> Result<(), Win11Error>
 ```
 
-### `crates/halcyon-win11/src/shell_cloak.rs` (341 LOC)
+### `crates/halcyon-win11/src/shell_cloak.rs` (339 LOC)
 ```rust
 // L14
 pub struct ShellTakeoverReport {
@@ -143,7 +143,7 @@ pub fn validate_pure_shell_binary(exe_path: &Path) -> Result<(), Win11Error>
 pub fn engage_takeover( mode: ShellTakeoverMode, shell_exe_path: &Path, journal: &RestoreJournal, ) -> Result<ShellTakeoverReport, Win11Error>
 // L80
 pub fn emergency_restore_windows_shell(journal: &RestoreJournal) -> Result<(), Win11Error>
-// L104
+// L102
 pub fn launch_file_explorer_window() -> Result<(), Win11Error>
 ```
 

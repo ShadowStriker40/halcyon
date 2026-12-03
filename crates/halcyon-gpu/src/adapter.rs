@@ -113,19 +113,20 @@ pub fn select_adapters(
     // Respect explicit user adapter substring override when present and allowed.
     if let Some(sub) = &config.preferred_adapter_substring {
         let needle = sub.trim().to_ascii_lowercase();
-        if !needle.is_empty() {
-            if let Some(matched) = catalog
-                .iter()
-                .find(|a| a.name.to_ascii_lowercase().contains(&needle))
-            {
-                if !(forbid_dgpu_wakeup && matched.class == AdapterClass::DiscreteGpu) {
-                    return Ok(AdapterSelection {
-                        present_adapter: matched.clone(),
-                        compute_adapter: None,
-                        rationale: format!("matched preferred adapter substring `{sub}`"),
-                    });
-                }
-            }
+        if let Some(matched) = (!needle.is_empty())
+            .then(|| {
+                catalog
+                    .iter()
+                    .find(|a| a.name.to_ascii_lowercase().contains(&needle))
+            })
+            .flatten()
+            .filter(|m| !(forbid_dgpu_wakeup && m.class == AdapterClass::DiscreteGpu))
+        {
+            return Ok(AdapterSelection {
+                present_adapter: matched.clone(),
+                compute_adapter: None,
+                rationale: format!("matched preferred adapter substring `{sub}`"),
+            });
         }
     }
 
@@ -192,7 +193,6 @@ pub fn select_adapters(
         }
         GpuMode::SplitHybrid => {
             let present = first_igpu
-                .clone()
                 .or_else(|| first_dgpu.clone())
                 .or(first_hw)
                 .unwrap_or(fallback);

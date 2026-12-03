@@ -38,7 +38,7 @@ Section "Halcyon Core (Required)" SecCore
   File "..\LICENSE"
 
   SetOutPath "$INSTDIR\assets"
-  File /r "..\assets\*.*"
+  File /r "..\assets\*"
 
   ; Start Menu & Desktop shortcuts
   CreateDirectory "$SMPROGRAMS\Halcyon"

@@ -108,7 +108,7 @@ async fn main() -> Result<()> {
     };
 
     let (store, _) = ConfigStore::open(paths.clone())?;
-    let journal = RestoreJournal::new(paths.restore_journal_file.clone());
+    let journal = RestoreJournal::new(paths.restore_journal_file);
 
     match cli.command {
         Some(Command::PanicRestore) => {
@@ -118,9 +118,10 @@ async fn main() -> Result<()> {
         }
         Some(Command::SetGpuMode { mode }) => {
             let mut cfg = store.snapshot();
-            cfg.gpu_power.mode = mode.into();
-            store.save(cfg.clone())?;
-            println!("Updated Halcyon GPU profile to {:?}", cfg.gpu_power.mode);
+            let applied_mode: GpuMode = mode.into();
+            cfg.gpu_power.mode = applied_mode;
+            store.save(cfg)?;
+            println!("Updated Halcyon GPU profile to {applied_mode:?}");
         }
         Some(Command::SetTheme { scheme }) => {
             let mut cfg = store.snapshot();

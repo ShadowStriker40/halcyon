@@ -107,7 +107,7 @@ async fn main() -> Result<()> {
         );
     }
 
-    let journal = RestoreJournal::new(paths.restore_journal_file.clone());
+    let journal = RestoreJournal::new(paths.restore_journal_file);
 
     if cli.panic_restore || cli.disable {
         emergency_restore_windows_shell(&journal)?;

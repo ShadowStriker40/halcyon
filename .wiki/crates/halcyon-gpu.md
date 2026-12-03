@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-gpu
 files: 4
-loc: 746
+loc: 741
 ---
 
 # `halcyon-gpu` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 746
 > 6-mode Adaptive Multi-GPU & Power Governor (AutoHybrid, dGPU, iGPU, SplitHybrid, LowEndFeatherweight, Gaming, DC Battery) and 0-FPS idle pacer
 > **Internal Dependencies:** [[halcyon-config]]
 > **External Dependencies:** `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 4 files, 746 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 4 files, 741 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -102,7 +102,7 @@ pub fn poll(&self, now: Instant, budget: &RenderBudget) -> FrameDecision
 pub fn record_present(&mut self, now: Instant)
 ```
 
-### `crates/halcyon-gpu/src/governor.rs` (265 LOC)
+### `crates/halcyon-gpu/src/governor.rs` (260 LOC)
 ```rust
 // L9
 pub enum PowerSource {
@@ -112,20 +112,20 @@ pub enum PowerSource {
   windows_battery_saver: bool,
   },
 }
-// L27
+// L22
 pub enum WorkloadState {
   Desktop,
   FullscreenApp,
   FullscreenGame,
   LockScreen,
 }
-// L37
+// L32
 pub enum ShadowQuality {
   Off,
   FastAnalytic,
   FullQuartz,
 }
-// L45
+// L40
 pub struct RenderBudget {
   pub effective_mode: EffectiveRenderMode,
   pub blur_passes: u8,
@@ -139,7 +139,7 @@ pub struct RenderBudget {
   pub shadow_quality: ShadowQuality,
   pub hold_gaming_dnd: bool,
 }
-// L73
+// L68
 pub enum EffectiveRenderMode {
   AutoHybrid,
   DedicatedGpu,
@@ -149,22 +149,22 @@ pub enum EffectiveRenderMode {
   GamingSuspended,
   DcBatterySaver,
 }
-// L85
+// L80
 pub struct PowerGovernor {
   config: GpuPowerConfig,
   monitor_refresh_hz: u32,
   power: PowerSource,
   workload: WorkloadState,
 }
-// L95
+// L90
 pub fn new(config: GpuPowerConfig, monitor_refresh_hz: u32) -> Self
-// L105
+// L100
 pub fn set_config(&mut self, config: GpuPowerConfig)
-// L110
+// L105
 pub fn set_power_source(&mut self, power: PowerSource)
-// L115
+// L110
 pub fn set_workload(&mut self, workload: WorkloadState)
-// L121
+// L116
 pub fn evaluate(&self) -> RenderBudget
 ```
 

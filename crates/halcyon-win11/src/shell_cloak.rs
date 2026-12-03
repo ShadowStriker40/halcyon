@@ -82,15 +82,13 @@ pub fn emergency_restore_windows_shell(journal: &RestoreJournal) -> Result<(), W
 
     restore_windows_taskbars_impl();
 
-    if let Some(state) = saved {
-        if state.modified_winlogon_shell {
-            let restore_value = state
-                .original_winlogon_shell
-                .as_deref()
-                .unwrap_or("explorer.exe");
-            if let Err(err) = write_hkcu_winlogon_shell(restore_value) {
-                warn!(error = %err, "failed to restore HKCU Winlogon\\Shell during emergency restore");
-            }
+    if let Some(state) = saved.filter(|s| s.modified_winlogon_shell) {
+        let restore_value = state
+            .original_winlogon_shell
+            .as_deref()
+            .unwrap_or("explorer.exe");
+        if let Err(err) = write_hkcu_winlogon_shell(restore_value) {
+            warn!(error = %err, "failed to restore HKCU Winlogon\\Shell during emergency restore");
         }
     }
 
