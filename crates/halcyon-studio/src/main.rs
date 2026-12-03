@@ -142,7 +142,7 @@ async fn main() -> Result<()> {
         }
         Some(Command::Diagnostics) | None => {
             let cfg = store.snapshot();
-            let adapters = enumerate_system_adapters().await;
+            let adapters = enumerate_system_adapters();
             let power = query_power_source();
             let mut gov = PowerGovernor::new(cfg.gpu_power.clone(), 120);
             gov.set_power_source(power);

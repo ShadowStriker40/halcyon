@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-gpu
 files: 4
-loc: 745
+loc: 746
 ---
 
 # `halcyon-gpu` — Public API & Symbol Card
@@ -12,11 +12,11 @@ loc: 745
 > 6-mode Adaptive Multi-GPU & Power Governor (AutoHybrid, dGPU, iGPU, SplitHybrid, LowEndFeatherweight, Gaming, DC Battery) and 0-FPS idle pacer
 > **Internal Dependencies:** [[halcyon-config]]
 > **External Dependencies:** `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 4 files, 745 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 4 files, 746 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
-### `crates/halcyon-gpu/src/adapter.rs` (217 LOC)
+### `crates/halcyon-gpu/src/adapter.rs` (218 LOC)
 ```rust
 // L10
 pub enum GpuVendor {
@@ -64,9 +64,9 @@ pub struct AdapterSelection {
 pub enum GpuError {
   NoCompatibleAdapter { mode: GpuMode },
 }
-// L70
-pub async fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor>
-// L103
+// L71
+pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor>
+// L104
 pub fn select_adapters( catalog: &[GpuAdapterDescriptor], config: &GpuPowerConfig, forbid_dgpu_wakeup: bool, ) -> Result<AdapterSelection, GpuError>
 ```
 

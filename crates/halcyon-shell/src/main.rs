@@ -117,7 +117,7 @@ async fn main() -> Result<()> {
 
     configure_fast_boot_process(cfg.general.high_priority_boot)?;
 
-    let adapters = enumerate_system_adapters().await;
+    let adapters = enumerate_system_adapters();
     let power = query_power_source();
     let workload = detect_foreground_workload();
     let mut governor = PowerGovernor::new(cfg.gpu_power.clone(), 120);

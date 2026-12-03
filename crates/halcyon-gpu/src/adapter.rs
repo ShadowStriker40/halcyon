@@ -66,8 +66,9 @@ pub enum GpuError {
     NoCompatibleAdapter { mode: GpuMode },
 }
 
-/// Enumerates all DX12/compatible `wgpu` adapters on the host machine asynchronously.
-pub async fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {
+/// Enumerates all DX12/compatible `wgpu` adapters on the host machine.
+#[must_use]
+pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {
     let instance = wgpu::Instance::default();
     let backends = if cfg!(windows) {
         wgpu::Backends::DX12
@@ -75,7 +76,7 @@ pub async fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {
         wgpu::Backends::PRIMARY
     };
 
-    let adapters = instance.enumerate_adapters(backends).await;
+    let adapters = instance.enumerate_adapters(backends);
     adapters
         .into_iter()
         .enumerate()
