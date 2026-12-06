@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-services
 files: 8
-loc: 1791
+loc: 1790
 ---
 
 # `halcyon-services` — Public API & Symbol Card
@@ -12,11 +12,11 @@ loc: 1791
 > Typed async service models for Weather, synced LRC Lyrics, Notifications, Media, AI Assistant tool-calls, Quick Share, and Hardware Telemetry
 > **Internal Dependencies:** None (leaf crate)
 > **External Dependencies:** `chrono`, `reqwest`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tokio`, `tracing`
-> **Size:** 8 files, 1791 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 8 files, 1790 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
-### `crates/halcyon-services/src/calculator.rs` (543 LOC)
+### `crates/halcyon-services/src/calculator.rs` (542 LOC)
 ```rust
 // L9
 pub struct MathEvalResult {

@@ -77,7 +77,7 @@ pub fn discover_installed_apps() -> Vec<InstalledAppEntry> {
         scan_start_menu_dir(&root, &root, 0, &mut seen_names, &mut apps);
     }
 
-    apps.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+    apps.sort_by_key(|a| a.name.to_ascii_lowercase());
     apps
 }
 

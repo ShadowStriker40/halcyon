@@ -449,10 +449,9 @@ fn try_evaluate_unit_conversion(input: &str) -> Option<MathEvalResult> {
     let lower = input.to_ascii_lowercase();
     let (left_part, right_unit_str) = if let Some(idx) = lower.rfind(" to ") {
         (input[..idx].trim(), input[idx + 4..].trim())
-    } else if let Some(idx) = lower.rfind(" in ") {
-        (input[..idx].trim(), input[idx + 4..].trim())
     } else {
-        return None;
+        let idx = lower.rfind(" in ")?;
+        (input[..idx].trim(), input[idx + 4..].trim())
     };
 
     let (to_domain, to_factor, to_label) = lookup_unit(right_unit_str)?;

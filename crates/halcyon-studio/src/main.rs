@@ -355,7 +355,7 @@ async fn main() -> Result<()> {
                     }
                 })
                 .collect();
-            filtered.sort_by(|a, b| b.0.cmp(&a.0));
+            filtered.sort_by_key(|a| std::cmp::Reverse(a.0));
             let top: Vec<_> = filtered.into_iter().take(25).map(|(_, a)| a).collect();
             println!("{}", serde_json::to_string_pretty(&top)?);
         }
