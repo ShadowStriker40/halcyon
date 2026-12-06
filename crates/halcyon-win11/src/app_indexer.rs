@@ -32,14 +32,44 @@ pub fn discover_installed_apps() -> Vec<InstalledAppEntry> {
     let mut seen_names = BTreeSet::new();
 
     let builtin = [
-        ("windows-terminal", "Windows Terminal", "System", "wt.exe", false),
-        ("file-explorer", "File Explorer", "System", "explorer.exe", false),
-        ("powershell", "PowerShell", "Developer", "powershell.exe", false),
-        ("task-manager", "Task Manager", "System", "taskmgr.exe", false),
+        (
+            "windows-terminal",
+            "Windows Terminal",
+            "System",
+            "wt.exe",
+            false,
+        ),
+        (
+            "file-explorer",
+            "File Explorer",
+            "System",
+            "explorer.exe",
+            false,
+        ),
+        (
+            "powershell",
+            "PowerShell",
+            "Developer",
+            "powershell.exe",
+            false,
+        ),
+        (
+            "task-manager",
+            "Task Manager",
+            "System",
+            "taskmgr.exe",
+            false,
+        ),
         ("notepad", "Notepad", "Utilities", "notepad.exe", false),
         ("calculator", "Calculator", "Utilities", "calc.exe", false),
         ("paint", "Paint", "Creative", "mspaint.exe", false),
-        ("settings", "Windows Settings", "System", "ms-settings:", true),
+        (
+            "settings",
+            "Windows Settings",
+            "System",
+            "ms-settings:",
+            true,
+        ),
     ];
 
     for (id, name, category, target, is_uri) in builtin {

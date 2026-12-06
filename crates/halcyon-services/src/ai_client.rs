@@ -256,8 +256,8 @@ impl AiAssistantClient {
             "model": model,
             "messages": msgs,
         }));
-        if let Ok(key) = std::env::var("HALCYON_AI_API_KEY")
-            .or_else(|_| std::env::var("OPENAI_API_KEY"))
+        if let Ok(key) =
+            std::env::var("HALCYON_AI_API_KEY").or_else(|_| std::env::var("OPENAI_API_KEY"))
         {
             if !key.trim().is_empty() {
                 req = req.bearer_auth(key.trim());

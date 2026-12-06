@@ -4,17 +4,21 @@
 
 #![deny(unsafe_code)]
 
+pub mod area_picker;
 pub mod bar;
 pub mod compositor;
 pub mod dashboard;
+pub mod desktop_layer;
 pub mod dino_game;
 pub mod dock;
 pub mod glyph_atlas;
 pub mod hit_test;
 pub mod launcher;
+pub mod lock_screen;
 pub mod osd;
 pub mod overview;
 pub mod primitives;
+pub mod shimeji;
 pub mod sidebar;
 pub mod spring;
 pub mod sprite_atlas;
@@ -22,17 +26,21 @@ pub mod utilities;
 
 use bytemuck::{Pod, Zeroable};
 
+pub use area_picker::{AreaPickerAction, AreaPickerMode, AreaPickerState};
 pub use bar::{
     move_widget_in_config, BarAction, BarDragSession, BarLayoutGeometry, BarPopoutState, BarState,
     BarTelemetryContext, BarWidgetKind, BarZone, LaidOutWidget, PowerAction, StatusIconKind,
 };
 pub use compositor::{
     build_shell_frame, build_shell_frame_with_drawers, AssembledShellFrame, CompositorError,
-    ShellCompositor, ShellDrawersFrame, Wave4OverlaysFrame,
+    ShellCompositor, ShellDrawersFrame, Wave4OverlaysFrame, Wave5DesktopAndLockFrame,
 };
 pub use dashboard::{
     DashboardAction, DashboardDataContext, DashboardState, DashboardTab, DashboardTerminalRow,
     TelemetryHistory,
+};
+pub use desktop_layer::{
+    DecodedWallpaperFrame, DesktopLayerData, DesktopLayerState, WallpaperDeckPlayer,
 };
 pub use dino_game::{DinoGameState, DinoObstacle, DinoObstacleKind, DinoSkin};
 pub use dock::{
@@ -44,9 +52,11 @@ pub use launcher::{
     LauncherAction, LauncherAppItem, LauncherClipboardItem, LauncherDataContext, LauncherMode,
     LauncherShellCommand, LauncherState, WallpaperCandidate,
 };
+pub use lock_screen::{LockScreenAction, LockScreenDataContext, LockScreenState};
 pub use osd::{OsdAction, OsdChannel, OsdState};
 pub use overview::{OverviewAction, OverviewState, OverviewWindowItem};
 pub use primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
+pub use shimeji::{ShimejiArenaState, ShimejiBehavior};
 pub use sidebar::{SidebarAction, SidebarDataContext, SidebarState, SidebarTab};
 pub use spring::Spring1D;
 pub use sprite_atlas::{SpriteAtlas, SPRITE_ATLAS_DIM};
@@ -63,6 +73,9 @@ pub const BADAPPLE_MASK_WGSL: &str = include_str!("shaders/badapple_mask.wgsl");
 
 /// Embedded WGSL source for the instanced SDF UI primitives, rings, and glyph/icon atlas shader.
 pub const UI_PRIMITIVES_WGSL: &str = include_str!("shaders/ui_primitives.wgsl");
+
+/// Embedded WGSL source for the Material 3 polar morphing expressive shapes shader.
+pub const M3_SHAPES_WGSL: &str = include_str!("shaders/m3_shapes.wgsl");
 
 /// Per-rect GPU uniform matching `LiquidRectUniform` in `liquid_frame.wgsl`.
 #[repr(C)]
@@ -169,15 +182,20 @@ mod tests {
         assert!(KAWASE_BLUR_WGSL.contains("fn fs_upsample"));
         assert!(BADAPPLE_MASK_WGSL.contains("fn fs_main"));
         assert!(UI_PRIMITIVES_WGSL.contains("fn sd_rounded_rect"));
+        assert!(UI_PRIMITIVES_WGSL.contains("fn eval_m3_polar_radius"));
+        assert!(M3_SHAPES_WGSL.contains("fn eval_m3_polar_radius"));
     }
 
     #[test]
-    fn glyph_atlas_bakes_all_62_vector_icons_and_enforces_tabular_mono_digits() {
+    fn glyph_atlas_bakes_all_70_vector_icons_and_enforces_tabular_mono_digits() {
         let mut atlas = GlyphAtlas::new();
-        assert_eq!(VectorIcon::ALL.len(), 62);
+        assert_eq!(VectorIcon::ALL.len(), 70);
         for &icon in VectorIcon::ALL {
             let uv = atlas.icon_uv(icon);
-            assert!(uv[2] > uv[0] && uv[3] > uv[1], "icon {icon:?} missing from atlas");
+            assert!(
+                uv[2] > uv[0] && uv[3] > uv[1],
+                "icon {icon:?} missing from atlas"
+            );
         }
         assert!(atlas.pixels().iter().any(|&p| p > 200));
 
@@ -244,7 +262,12 @@ mod tests {
         assert!(center_min_x < right_min_x);
 
         // Test live placement mutation across zones.
-        assert!(move_widget_in_config(&mut cfg, "gpuModePill", BarZone::Left, Some("workspaces")));
+        assert!(move_widget_in_config(
+            &mut cfg,
+            "gpuModePill",
+            BarZone::Left,
+            Some("workspaces")
+        ));
         assert_eq!(cfg.left_widgets[1], "gpuModePill");
         assert!(!cfg.right_widgets.iter().any(|w| w == "gpuModePill"));
     }
@@ -291,7 +314,14 @@ mod tests {
         assert!(dock.reveal_spring.value < 0.25);
 
         // Moving pointer to the bottom edge hot-strip reveals the dock cleanly.
-        dock.handle_pointer_move(960.0, 1079.0, 1920.0, 1080.0, &dock_cfg, t0 + Duration::from_secs(2));
+        dock.handle_pointer_move(
+            960.0,
+            1079.0,
+            1920.0,
+            1080.0,
+            &dock_cfg,
+            t0 + Duration::from_secs(2),
+        );
         for i in 0..40 {
             dock.tick(
                 1.0 / 60.0,
@@ -318,21 +348,19 @@ mod tests {
         let ctx = BarTelemetryContext::default();
         let now = Instant::now();
 
-        bar.recompute_layout(1920.0, 1080.0, &cfg.bar, cfg.appearance.islands_mode, 1.0, &ctx);
+        bar.recompute_layout(
+            1920.0,
+            1080.0,
+            &cfg.bar,
+            cfg.appearance.islands_mode,
+            1.0,
+            &ctx,
+        );
         dock.sync_windows(&cfg.dock, &[]);
         dock.tick(1.0 / 60.0, now, 1920.0, 1080.0, 1.0, &cfg.dock, &[], false);
 
         let frame = build_shell_frame(
-            1920.0,
-            1080.0,
-            1.0,
-            &cfg,
-            &palette,
-            &budget,
-            &bar,
-            &dock,
-            &mut atlas,
-            &ctx,
+            1920.0, 1080.0, 1.0, &cfg, &palette, &budget, &bar, &dock, &mut atlas, &ctx,
         );
 
         assert!(!frame.draw_list.is_empty());
@@ -457,6 +485,7 @@ mod tests {
                     active_workspace: 1,
                     active_layout: halcyon_config::WindowLayoutMode::Dwindle,
                 }),
+                wave5: None,
             },
             &mut atlas,
             &bar_ctx,

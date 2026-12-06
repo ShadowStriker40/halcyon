@@ -38,7 +38,7 @@ fn vs_main(@builtin(vertex_index) idx: u32) -> VsOut {
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    let src = textureSample(shell_tex, linear_sampler, in.uv);
+    let src = textureSampleLevel(shell_tex, linear_sampler, in.uv, 0.0);
     var scale = vec2<f32>(1.0, 1.0);
     if ba.screen_ratio > ba.video_ratio {
         scale.x = ba.screen_ratio / max(ba.video_ratio, 0.001);
@@ -49,7 +49,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let uv = (in.uv - vec2<f32>(0.5)) * scale + vec2<f32>(0.5);
     let in_bounds = uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0;
     let sample_uv = select(vec2<f32>(0.01, 0.01), uv, in_bounds);
-    let luma = textureSample(mask_tex, linear_sampler, sample_uv).r;
+    let luma = textureSampleLevel(mask_tex, linear_sampler, sample_uv, 0.0).r;
 
     let mask_alpha = select(1.0 - luma, luma, ba.invert_mask > 0.5);
     return src * mask_alpha * ba.opacity;

@@ -12,8 +12,7 @@
 use halcyon_config::{UtilitiesConfig, WindowLayoutMode};
 use halcyon_gpu::{EffectiveRenderMode, RenderBudget, ShadowQuality};
 use halcyon_services::{
-    IncomingShareOffer, QuickSharePeer, QuickShareTransferStatus, TimerPresetKind,
-    TimersController,
+    IncomingShareOffer, QuickSharePeer, QuickShareTransferStatus, TimerPresetKind, TimersController,
 };
 use halcyon_theme::HalcyonPalette;
 
@@ -158,7 +157,14 @@ impl UtilitiesState {
     }
 
     /// Handles scroll-wheel over Volume / Brightness sliders for fine 5% adjustments.
-    pub fn handle_wheel(&self, px: f32, py: f32, delta_y: f32, cur_vol: f32, cur_bri: f32) -> Option<UtilitiesAction> {
+    pub fn handle_wheel(
+        &self,
+        px: f32,
+        py: f32,
+        delta_y: f32,
+        cur_vol: f32,
+        cur_bri: f32,
+    ) -> Option<UtilitiesAction> {
         if !self.open {
             return None;
         }
@@ -167,7 +173,9 @@ impl UtilitiesState {
             return Some(UtilitiesAction::SetVolume((cur_vol + step).clamp(0.0, 1.0)));
         }
         if rect_contains(self.brightness_bar_rect, px, py) {
-            return Some(UtilitiesAction::SetBrightness((cur_bri + step).clamp(0.05, 1.0)));
+            return Some(UtilitiesAction::SetBrightness(
+                (cur_bri + step).clamp(0.05, 1.0),
+            ));
         }
         None
     }
@@ -360,10 +368,24 @@ impl UtilitiesState {
         let toggles: [(&str, &str, VectorIcon, bool); 10] = [
             ("wifi", "Wi-Fi", VectorIcon::Wifi, true),
             ("bluetooth", "Bluetooth", VectorIcon::Bluetooth, true),
-            ("mic", if data.mic_muted { "Mic Muted" } else { "Mic Live" }, VectorIcon::Microphone, !data.mic_muted),
+            (
+                "mic",
+                if data.mic_muted {
+                    "Mic Muted"
+                } else {
+                    "Mic Live"
+                },
+                VectorIcon::Microphone,
+                !data.mic_muted,
+            ),
             ("gaming", "Gaming", VectorIcon::Gpu, data.gaming_mode),
             ("nightlight", "Night", VectorIcon::NightLight, false),
-            ("keepawake", "Awake", VectorIcon::KeepAwakeCup, data.keep_awake),
+            (
+                "keepawake",
+                "Awake",
+                VectorIcon::KeepAwakeCup,
+                data.keep_awake,
+            ),
             ("dnd", "Focus DND", VectorIcon::BellDnd, data.dnd_active),
             (
                 "tiling",
@@ -379,8 +401,18 @@ impl UtilitiesState {
                 },
                 data.layout_mode != WindowLayoutMode::Floating,
             ),
-            ("darkmode", if data.dark_mode { "Dark" } else { "Light" }, VectorIcon::Palette, data.dark_mode),
-            ("desktopicons", "Icons", VectorIcon::DesktopIcons, data.desktop_icons_visible),
+            (
+                "darkmode",
+                if data.dark_mode { "Dark" } else { "Light" },
+                VectorIcon::Palette,
+                data.dark_mode,
+            ),
+            (
+                "desktopicons",
+                "Icons",
+                VectorIcon::DesktopIcons,
+                data.desktop_icons_visible,
+            ),
         ];
 
         let cols = 2usize;
@@ -677,7 +709,12 @@ impl UtilitiesState {
             },
             0.0,
         );
-        let qs_toggle_rect = [dx + pad + 8.0 * scale, cy + 8.0 * scale, inner_w - 16.0 * scale, 22.0 * scale];
+        let qs_toggle_rect = [
+            dx + pad + 8.0 * scale,
+            cy + 8.0 * scale,
+            inner_w - 16.0 * scale,
+            22.0 * scale,
+        ];
         self.click_regions.push(UtilClickRegion {
             rect: qs_toggle_rect,
             action: UtilitiesAction::ToggleQuickShare,
@@ -696,7 +733,11 @@ impl UtilitiesState {
         );
         let qs_hdr = format!(
             "Nearby Quick Share: {} ({})",
-            if data.quick_share_enabled { "Visible" } else { "Off" },
+            if data.quick_share_enabled {
+                "Visible"
+            } else {
+                "Off"
+            },
             data.quick_share_device_name
         );
         atlas.push_text(
@@ -782,7 +823,12 @@ impl UtilitiesState {
                 [error_col[0], error_col[1], error_col[2], alpha],
             );
         } else if let Some(peer) = data.quick_share_peers.first() {
-            let beam_rect = [dx + pad + 10.0 * scale, cy + 38.0 * scale, inner_w - 20.0 * scale, 32.0 * scale];
+            let beam_rect = [
+                dx + pad + 10.0 * scale,
+                cy + 38.0 * scale,
+                inner_w - 20.0 * scale,
+                32.0 * scale,
+            ];
             self.click_regions.push(UtilClickRegion {
                 rect: beam_rect,
                 action: UtilitiesAction::QuickShareSendClipboard(peer.clone()),

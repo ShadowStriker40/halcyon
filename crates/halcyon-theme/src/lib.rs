@@ -10,7 +10,9 @@ pub mod palette;
 pub mod presets;
 
 pub use color::{enforce_wcag_contrast, Oklab, Oklch, Rgba8};
-pub use extractor::{extract_seeds_from_file, extract_seeds_from_image, ThemeError, WallpaperSeeds};
+pub use extractor::{
+    extract_seeds_from_file, extract_seeds_from_image, ThemeError, WallpaperSeeds,
+};
 pub use lerp::{lerp_oklch_color, lerp_palette};
 pub use palette::HalcyonPalette;
 pub use presets::{builtin_preset, load_scheme_json, BUILTIN_PRESET_IDS};

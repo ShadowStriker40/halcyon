@@ -25,38 +25,46 @@ use halcyon_gpu::{
     select_adapters, EffectiveRenderMode, FrameDecision, FramePacer, PowerGovernor, WorkloadState,
 };
 use halcyon_services::{
-    AiAssistantClient, AiAssistantResponse, AiChatMessage, AiMessageRole, AiShellToolCall,
-    DndHoldRegistry, NewsArticleItem, NewsFeedClient, NotesStore, PendingToolConsent,
-    QuickShareService, TimersController, WallhavenCategoryFilter, WallhavenClient,
+    lyric_window_at, AiAssistantClient, AiAssistantResponse, AiChatMessage, AiMessageRole,
+    AiShellToolCall, DndHoldRegistry, LrclibClient, LyricsTrackKey, NewsArticleItem,
+    NewsFeedClient, NotesStore, PendingToolConsent, QuickShareService, ResolvedTrackLyrics,
+    SyncedLyricLine, TimersController, WallhavenCategoryFilter, WallhavenClient,
     WallhavenWallpaperEntry, WeatherClient, WeatherForecastSnapshot,
 };
 use halcyon_theme::{builtin_preset, extract_seeds_from_file, HalcyonPalette};
 use halcyon_ui::{
-    build_shell_frame_with_drawers, BarAction, BarState, BarTelemetryContext, DashboardAction,
-    DashboardDataContext, DashboardState, DashboardTab, DashboardTerminalRow, DockAction,
-    DockState, DockWindowSnapshot, GlyphAtlas, LauncherAction, LauncherAppItem,
-    LauncherClipboardItem, LauncherDataContext, LauncherMode, LauncherShellCommand, LauncherState,
-    LiquidHitScene, OsdAction, OsdChannel, OsdState, OverviewAction, OverviewState,
-    OverviewWindowItem, ShellCompositor, ShellDrawersFrame, SidebarAction, SidebarDataContext,
-    SidebarState, SidebarTab, SpriteAtlas, TelemetryHistory, UtilitiesAction, UtilitiesDataContext,
-    UtilitiesState, WallpaperCandidate, Wave4OverlaysFrame,
+    build_shell_frame_with_drawers, AreaPickerAction, AreaPickerMode, AreaPickerState, BarAction,
+    BarState, BarTelemetryContext, DashboardAction, DashboardDataContext, DashboardState,
+    DashboardTab, DashboardTerminalRow, DesktopLayerData, DesktopLayerState, DockAction, DockState,
+    DockWindowSnapshot, GlyphAtlas, LauncherAction, LauncherAppItem, LauncherClipboardItem,
+    LauncherDataContext, LauncherMode, LauncherShellCommand, LauncherState, LiquidHitScene,
+    LockScreenAction, LockScreenDataContext, LockScreenState, OsdAction, OsdChannel, OsdState,
+    OverviewAction, OverviewState, OverviewWindowItem, PowerAction, ShellCompositor,
+    ShellDrawersFrame, ShimejiArenaState, SidebarAction, SidebarDataContext, SidebarState,
+    SidebarTab, SpriteAtlas, TelemetryHistory, UtilitiesAction, UtilitiesDataContext,
+    UtilitiesState, WallpaperCandidate, WallpaperDeckPlayer, Wave4OverlaysFrame,
+    Wave5DesktopAndLockFrame,
 };
 use halcyon_win11::{
     activate_or_toggle_window, apply_desktop_wallpaper, apply_primary_workarea,
-    apply_window_geometries_batch, compute_halcyon_workarea, configure_fast_boot_process,
-    detect_foreground_workload, discover_installed_apps, discover_local_wallpapers,
-    emergency_restore_windows_shell, engage_takeover, enumerate_detailed_windows,
-    enumerate_monitors, inspect_manageable_window, is_desktop_icons_visible, launch_shell_target,
-    minimize_all_windows, open_windows_quick_setting_uri, perform_window_control,
-    query_keyboard_lock_status, query_power_source, rgb_to_colorref, set_desktop_icons_visible,
-    set_window_workspace_cloaked, sync_window_dwm_chrome, ClipboardHistoryManager,
-    ConPtyTerminalSession, DisplayBrightnessController, DwmThumbnailManager, DwmThumbnailSlot,
-    GlobalHotkeyAction, GlobalInputHook, GsmtcMediaBridge, KeepAwakeController,
-    MediaTransportCommand, NativeOsdSuppressor, NotificationAccessState, OverlayWindow,
-    PanicWatchdog, PixelRect, PointerButton, RestoreJournal, ScreenRecorderController,
-    ShellInputEvent, SystemTelemetryPoller, TouchpadGesture, WasapiAudioBridge, Win32IconExtractor,
-    WinRtNotificationBridge, WindowControlOp, WindowDetailedInfo, WmEventBridge, WmHotkeyDirection,
-    WmOsEvent,
+    apply_window_geometries_batch, capture_monitor_rgba, compute_halcyon_workarea,
+    configure_fast_boot_process, detect_foreground_workload, discover_installed_apps,
+    discover_local_wallpapers, emergency_restore_windows_shell, engage_takeover,
+    enumerate_detailed_windows, enumerate_monitors, execute_session_power_op,
+    inspect_manageable_window, is_desktop_icons_visible, launch_shell_target,
+    launch_visual_lens_with_capture, minimize_all_windows, open_windows_quick_setting_uri,
+    perform_window_control, query_keyboard_lock_status, query_power_source,
+    query_system_uptime_compact, query_user_idle_seconds, recognize_text_winrt_ocr,
+    rgb_to_colorref, save_screenshot_and_copy, set_desktop_icons_visible,
+    set_window_workspace_cloaked, sync_window_dwm_chrome, CapturedFrameRgba,
+    ClipboardHistoryManager, ConPtyTerminalSession, DisplayBrightnessController,
+    DwmThumbnailManager, DwmThumbnailSlot, GlobalHotkeyAction, GlobalInputHook, GsmtcMediaBridge,
+    HelloAvailability, HelloVerifyOutcome, KeepAwakeController, MediaTransportCommand,
+    NativeOsdSuppressor, NotificationAccessState, OverlayWindow, PanicWatchdog, PixelRect,
+    PointerButton, RestoreJournal, ScreenRecorderController, SessionPowerOp, ShellInputEvent,
+    SystemTelemetryPoller, TouchpadGesture, WasapiAudioBridge, Win32IconExtractor,
+    WinRtNotificationBridge, WindowControlOp, WindowDetailedInfo, WindowsHelloVerifier,
+    WmEventBridge, WmHotkeyDirection, WmOsEvent,
 };
 use halcyon_wm::{
     should_auto_float, DragResolution, FocusDirection, WindowId, WindowPlacement, WorkspaceManager,
@@ -113,6 +121,10 @@ struct Cli {
     /// Force portable directory layout rooted at the current executable directory.
     #[arg(long)]
     portable: bool,
+
+    /// Start immediately inside Halcyon's 3-Column Windows Hello Lock Screen.
+    #[arg(long)]
+    lock: bool,
 }
 
 enum AsyncServiceEvent {
@@ -122,6 +134,8 @@ enum AsyncServiceEvent {
     AiCompleted(Result<AiAssistantResponse, String>),
     NewsUpdated(Vec<NewsArticleItem>),
     QuickShareSent(Result<String, String>),
+    LyricsResolved(Option<ResolvedTrackLyrics>),
+    OcrCompleted(Result<String, String>),
 }
 
 fn discover_asset_subdir(exe_dir: Option<&Path>, sub: &str) -> Option<PathBuf> {
@@ -203,7 +217,9 @@ fn build_overview_windows(
     let mut out = Vec::with_capacity(detailed.len());
     for info in detailed {
         let managed = wm.window(WindowId(info.hwnd_id));
-        let workspace = managed.map(|m| m.workspace).unwrap_or(wm.active_workspace());
+        let workspace = managed
+            .map(|m| m.workspace)
+            .unwrap_or(wm.active_workspace());
         let (is_floating, is_torn_off) = match managed.map(|m| m.placement) {
             Some(WindowPlacement::Floating { torn_off, .. }) => (true, torn_off),
             _ => (false, false),
@@ -479,10 +495,17 @@ async fn main() -> Result<()> {
         println!("  Portable Mode : {}", paths.portable);
         println!("  Config File   : {}", paths.config_file.display());
         println!("  Takeover Mode : {:?}", cfg.general.takeover_mode);
-        println!("  Theme Palette : {} ({})", palette.name, palette.primary.to_hex());
+        println!(
+            "  Theme Palette : {} ({})",
+            palette.name,
+            palette.primary.to_hex()
+        );
         println!("  WM Layout     : {:?}", cfg.window_manager.default_layout);
         println!("  AI Assistant  : {} ({})", cfg.ai.provider, cfg.ai.model);
-        println!("  Quick Share   : {} ({})", cfg.utilities.quick_share_enabled, cfg.utilities.quick_share_device_name);
+        println!(
+            "  Quick Share   : {} ({})",
+            cfg.utilities.quick_share_enabled, cfg.utilities.quick_share_device_name
+        );
         println!("  OSD Style     : {:?}", cfg.osd.style);
         println!("  WP Layout     : {:?}", cfg.launcher.wallpaper_layout);
         println!("  Power Source  : {:?}", power);
@@ -561,7 +584,17 @@ async fn main() -> Result<()> {
     let mut sprites = SpriteAtlas::new();
     if let Some(sprites_dir) = discover_asset_subdir(exe_dir, "sprites") {
         let loaded = sprites.load_dino_sprites(&sprites_dir.join("dino"));
-        info!(count = loaded, "loaded Dino & Kurukuru PNG sprites into SpriteAtlas");
+        let shimeji_loaded = sprites.load_shimeji_sprites(&sprites_dir.join("shimeji"));
+        info!(
+            dino = loaded,
+            shimeji = shimeji_loaded,
+            "loaded Dino/Kurukuru and Shimeji Cat PNG sprites into SpriteAtlas"
+        );
+    }
+    if let Some(avatar_path) = cfg.paths.avatar_image.as_deref() {
+        if avatar_path.is_file() {
+            let _ = sprites.load_png_file("lock:avatar", avatar_path);
+        }
     }
 
     let sound_bank = discover_asset_subdir(exe_dir, "sounds")
@@ -648,10 +681,37 @@ async fn main() -> Result<()> {
     let wallhaven_client = WallhavenClient::new();
     let ai_client = AiAssistantClient::new();
     let news_client = NewsFeedClient::new();
+    let lrclib_client = LrclibClient::new();
+    let hello_verifier = WindowsHelloVerifier::new();
+    let hello_availability = WindowsHelloVerifier::query_availability();
     let (svc_tx, mut svc_rx) = mpsc::unbounded_channel::<AsyncServiceEvent>();
-    let mut weather_snap = WeatherForecastSnapshot::offline_placeholder(&cfg.dashboard.weather_city);
+    let mut weather_snap =
+        WeatherForecastSnapshot::offline_placeholder(&cfg.dashboard.weather_city);
     let mut wallhaven_entries = WallhavenClient::offline_curated_entries();
     let mut news_articles = NewsFeedClient::offline_curated_articles();
+    let mut active_lyrics: Vec<SyncedLyricLine> = Vec::new();
+    let mut last_lyrics_sig = String::new();
+    let mut wallpaper_player = WallpaperDeckPlayer::new();
+    if let Some(wp) = cfg
+        .background
+        .active_wallpaper
+        .clone()
+        .or_else(|| wallpaper_candidates.iter().find_map(|c| c.path.clone()))
+    {
+        if wallpaper_player.load_wallpaper(&wp) {
+            wallpaper_player.sync_depth_mask_into_sprites(&mut sprites);
+        }
+    }
+    let screenshots_dir = cfg.paths.screenshots_dir.clone().unwrap_or_else(|| {
+        std::env::var("USERPROFILE")
+            .map(|p| PathBuf::from(p).join("Pictures").join("Screenshots"))
+            .unwrap_or_else(|_| paths.state_dir.join("Screenshots"))
+    });
+    let recordings_dir = cfg.paths.recordings_dir.clone().unwrap_or_else(|| {
+        std::env::var("USERPROFILE")
+            .map(|p| PathBuf::from(p).join("Videos").join("HalcyonRecordings"))
+            .unwrap_or_else(|_| paths.state_dir.join("Recordings"))
+    });
     spawn_weather_fetch(
         weather_client.clone(),
         cfg.dashboard.weather_city.clone(),
@@ -708,6 +768,17 @@ async fn main() -> Result<()> {
     let mut sidebar_state = SidebarState::new();
     let mut utilities_state = UtilitiesState::new();
     let mut overview_state = OverviewState::new();
+    let mut desktop_layer = DesktopLayerState::new();
+    let mut shimeji_state = ShimejiArenaState::new();
+    let mut area_picker = AreaPickerState::new();
+    let mut frozen_capture: Option<CapturedFrameRgba> = None;
+    let mut lock_screen = LockScreenState::new();
+    if cfg.lock_screen.enabled && (cli.lock || cfg.lock_screen.instant_boot_lock_mode) {
+        lock_screen.lock();
+        input_hook.set_session_locked(true);
+    }
+    let mut any_window_maximized = false;
+    let mut uptime_label = query_system_uptime_compact();
     let mut keep_awake = KeepAwakeController::new();
     let mut telemetry_poller = SystemTelemetryPoller::new();
     let mut telemetry_history = TelemetryHistory::new(96);
@@ -733,7 +804,7 @@ async fn main() -> Result<()> {
         ..BarTelemetryContext::default()
     };
 
-    info!("Halcyon Wave 4 DX12 shell running — Win Launcher, Win+Tab DWM Overview, Win+N AI/Alerts Sidebar, Win+A Utilities, Ctrl+Shift+Alt+R Panic Restore");
+    info!("Halcyon Wave 5 DX12 shell running — Live/GIF/Depth Wallpapers, LRCLIB Lyrics, Shimeji, OCR/Lens/Color Picker, 3-Column Windows Hello Lock Screen, Ctrl+Shift+Alt+R Panic Restore");
 
     while running.load(Ordering::SeqCst) {
         let now = Instant::now();
@@ -768,6 +839,9 @@ async fn main() -> Result<()> {
                 AsyncServiceEvent::WallhavenDownloaded(path) => {
                     if apply_desktop_wallpaper(&path) {
                         cfg.background.active_wallpaper = Some(path.clone());
+                        if wallpaper_player.load_wallpaper(&path) {
+                            wallpaper_player.sync_depth_mask_into_sprites(&mut sprites);
+                        }
                         if cfg.appearance.adaptive_wallpaper_chroma {
                             if let Ok(seeds) = extract_seeds_from_file(&path) {
                                 palette = HalcyonPalette::from_seeds(
@@ -777,8 +851,10 @@ async fn main() -> Result<()> {
                                 );
                             }
                         }
-                        wallpaper_candidates =
-                            build_wallpaper_candidates(cfg.paths.wallpapers_dir.as_deref(), &palette);
+                        wallpaper_candidates = build_wallpaper_candidates(
+                            cfg.paths.wallpapers_dir.as_deref(),
+                            &palette,
+                        );
                         let _ = store.save(cfg.clone());
                         frame_pacer.mark_dirty();
                     }
@@ -825,7 +901,84 @@ async fn main() -> Result<()> {
                     sidebar_state.show_toast(n, dnd_holds.is_quiet(), &cfg.notifications, now);
                     frame_pacer.mark_dirty();
                 }
+                AsyncServiceEvent::LyricsResolved(resolved) => {
+                    active_lyrics = resolved.map(|r| r.synced_lines).unwrap_or_default();
+                    frame_pacer.mark_dirty();
+                }
+                AsyncServiceEvent::OcrCompleted(result) => {
+                    match result {
+                        Ok(text) if !text.trim().is_empty() => {
+                            let _ = clipboard_mgr.copy_and_record(&text);
+                            let preview: String = text.chars().take(72).collect();
+                            let n = notif_bridge.push_local(
+                                "Windows OCR",
+                                "Text copied to clipboard",
+                                preview,
+                                false,
+                            );
+                            sidebar_state.show_toast(
+                                n,
+                                dnd_holds.is_quiet(),
+                                &cfg.notifications,
+                                now,
+                            );
+                        }
+                        Ok(_) => {
+                            let n = notif_bridge.push_local(
+                                "Windows OCR",
+                                "No text recognized",
+                                "Try selecting a sharper text region.",
+                                false,
+                            );
+                            sidebar_state.show_toast(
+                                n,
+                                dnd_holds.is_quiet(),
+                                &cfg.notifications,
+                                now,
+                            );
+                        }
+                        Err(err) => {
+                            let n = notif_bridge.push_local("Windows OCR", "OCR failed", err, true);
+                            sidebar_state.show_toast(
+                                n,
+                                dnd_holds.is_quiet(),
+                                &cfg.notifications,
+                                now,
+                            );
+                        }
+                    }
+                    frame_pacer.mark_dirty();
+                }
             }
+        }
+
+        // 0.25. Poll non-blocking Windows Hello verification result while Lock Screen is active.
+        if let Some(outcome) = hello_verifier.poll_outcome() {
+            match outcome {
+                HelloVerifyOutcome::Verified => {
+                    lock_screen.unlock();
+                    input_hook.set_session_locked(false);
+                }
+                HelloVerifyOutcome::Canceled => {
+                    lock_screen.set_status_banner(Some(
+                        "Windows Hello canceled — press Enter to retry".to_string(),
+                    ));
+                }
+                HelloVerifyOutcome::NotConfigured => {
+                    lock_screen.set_status_banner(Some(
+                        "Windows Hello not configured — click pill to unlock".to_string(),
+                    ));
+                }
+                HelloVerifyOutcome::RetriesExhausted => {
+                    lock_screen.set_status_banner(Some(
+                        "Too many attempts — retry Windows Hello".to_string(),
+                    ));
+                }
+                HelloVerifyOutcome::Failed(msg) => {
+                    lock_screen.set_status_banner(Some(msg));
+                }
+            }
+            frame_pacer.mark_dirty();
         }
 
         // 0.5. Drain real-time Win32 SetWinEventHook Window Manager events.
@@ -989,8 +1142,25 @@ async fn main() -> Result<()> {
 
             cached_dock_windows =
                 map_detailed_to_dock_windows(&cached_detailed_windows, bounds.left, bounds.top);
+            any_window_maximized = cached_detailed_windows.iter().any(|w| w.is_maximized);
+            uptime_label = query_system_uptime_compact();
             cached_overview_windows = build_overview_windows(&wm, &cached_detailed_windows);
             dock_state.sync_windows(&cfg.dock, &cached_dock_windows);
+
+            if cfg.lock_screen.enabled
+                && cfg.lock_screen.idle_lock_seconds > 0
+                && !lock_screen.is_locked()
+                && query_user_idle_seconds() >= cfg.lock_screen.idle_lock_seconds
+            {
+                launcher_state.close();
+                dashboard_state.close();
+                sidebar_state.close();
+                utilities_state.close();
+                overview_state.close();
+                area_picker.close();
+                lock_screen.lock();
+                input_hook.set_session_locked(true);
+            }
 
             let live_notifs = notif_bridge.notifications();
             for n in &live_notifs {
@@ -1015,6 +1185,30 @@ async fn main() -> Result<()> {
             bar_ctx.telemetry = telemetry_poller.sample();
             telemetry_history.push(&bar_ctx.telemetry);
             bar_ctx.media = media_bridge.snapshot();
+            if let Some(m) = bar_ctx.media.as_ref() {
+                let key = LyricsTrackKey::new(
+                    &m.title,
+                    &m.artist,
+                    &m.album,
+                    m.duration_secs.round() as u32,
+                );
+                if key.is_valid() {
+                    let sig = key.signature();
+                    if sig != last_lyrics_sig {
+                        last_lyrics_sig = sig;
+                        active_lyrics.clear();
+                        let client = lrclib_client.clone();
+                        let tx = svc_tx.clone();
+                        tokio::spawn(async move {
+                            let res = client.fetch_lyrics(&key).await.ok().flatten();
+                            let _ = tx.send(AsyncServiceEvent::LyricsResolved(res));
+                        });
+                    }
+                }
+            } else if !last_lyrics_sig.is_empty() {
+                last_lyrics_sig.clear();
+                active_lyrics.clear();
+            }
             bar_ctx.notes_count = notes_store.note_count();
             bar_ctx.unread_notifications = notif_bridge.unread_count();
             bar_ctx.occupied_workspaces = wm.occupied_workspaces_mask();
@@ -1048,13 +1242,16 @@ async fn main() -> Result<()> {
             frame_pacer.mark_dirty();
         }
 
+        if lock_screen.is_locked() {
+            governor.set_workload(WorkloadState::LockScreen);
+        }
         let active_budget = governor.evaluate();
         if active_budget.effective_mode == EffectiveRenderMode::GamingSuspended {
             dnd_holds.acquire("gaming");
         } else {
             dnd_holds.release("gaming");
         }
-        if sidebar_state.holds_game_dnd() {
+        if sidebar_state.holds_game_dnd() || lock_screen.holds_game_dnd() {
             dnd_holds.acquire("lockGame");
         } else {
             dnd_holds.release("lockGame");
@@ -1250,6 +1447,79 @@ async fn main() -> Result<()> {
                         now,
                     );
                 }
+                GlobalHotkeyAction::TriggerScreenshot => {
+                    open_area_picker_mode(
+                        AreaPickerMode::Screenshot,
+                        bounds,
+                        screen_w,
+                        screen_h,
+                        &cached_dock_windows,
+                        &mut area_picker,
+                        &mut frozen_capture,
+                        &mut launcher_state,
+                        &mut dashboard_state,
+                        &mut overview_state,
+                    );
+                }
+                GlobalHotkeyAction::TriggerOcrCapture => {
+                    open_area_picker_mode(
+                        AreaPickerMode::OcrCapture,
+                        bounds,
+                        screen_w,
+                        screen_h,
+                        &cached_dock_windows,
+                        &mut area_picker,
+                        &mut frozen_capture,
+                        &mut launcher_state,
+                        &mut dashboard_state,
+                        &mut overview_state,
+                    );
+                }
+                GlobalHotkeyAction::TriggerVisualLens => {
+                    open_area_picker_mode(
+                        AreaPickerMode::VisualLens,
+                        bounds,
+                        screen_w,
+                        screen_h,
+                        &cached_dock_windows,
+                        &mut area_picker,
+                        &mut frozen_capture,
+                        &mut launcher_state,
+                        &mut dashboard_state,
+                        &mut overview_state,
+                    );
+                }
+                GlobalHotkeyAction::TriggerColorPicker => {
+                    open_area_picker_mode(
+                        AreaPickerMode::ColorPicker,
+                        bounds,
+                        screen_w,
+                        screen_h,
+                        &cached_dock_windows,
+                        &mut area_picker,
+                        &mut frozen_capture,
+                        &mut launcher_state,
+                        &mut dashboard_state,
+                        &mut overview_state,
+                    );
+                }
+                GlobalHotkeyAction::ToggleScreenRecord => {
+                    let _ = recorder.toggle_recording(&recordings_dir);
+                }
+                GlobalHotkeyAction::LockScreen => {
+                    if cfg.lock_screen.enabled {
+                        launcher_state.close();
+                        dashboard_state.close();
+                        sidebar_state.close();
+                        utilities_state.close();
+                        overview_state.close();
+                        area_picker.close();
+                        lock_screen.lock();
+                        input_hook.set_session_locked(true);
+                    } else {
+                        let _ = execute_session_power_op(SessionPowerOp::LockNativeWorkstation);
+                    }
+                }
                 GlobalHotkeyAction::MediaKeyPressed => {}
             }
             frame_pacer.mark_dirty();
@@ -1261,6 +1531,37 @@ async fn main() -> Result<()> {
             match ev {
                 ShellInputEvent::ClipboardUpdated => {
                     if clipboard_mgr.capture_from_os() {
+                        frame_pacer.mark_dirty();
+                    }
+                }
+                ShellInputEvent::SessionLockChanged { locked } => {
+                    if cfg.lock_screen.enabled {
+                        if locked {
+                            launcher_state.close();
+                            dashboard_state.close();
+                            sidebar_state.close();
+                            utilities_state.close();
+                            overview_state.close();
+                            area_picker.close();
+                            lock_screen.lock();
+                            input_hook.set_session_locked(true);
+                        } else if lock_screen.is_locked() && !cfg.lock_screen.use_windows_hello {
+                            lock_screen.unlock();
+                            input_hook.set_session_locked(false);
+                        }
+                        frame_pacer.mark_dirty();
+                    }
+                }
+                ShellInputEvent::SystemResumedFromSleep => {
+                    if cfg.lock_screen.enabled {
+                        launcher_state.close();
+                        dashboard_state.close();
+                        sidebar_state.close();
+                        utilities_state.close();
+                        overview_state.close();
+                        area_picker.close();
+                        lock_screen.lock();
+                        input_hook.set_session_locked(true);
                         frame_pacer.mark_dirty();
                     }
                 }
@@ -1337,7 +1638,44 @@ async fn main() -> Result<()> {
                     modifiers,
                     ..
                 } => {
-                    if sidebar_state.is_open() && sidebar_state.wants_keyboard() {
+                    if lock_screen.is_locked() {
+                        if let Some(act) = lock_screen.handle_key_down(
+                            vk,
+                            pressed,
+                            cfg.lock_screen.use_windows_hello,
+                            hello_availability == HelloAvailability::Available,
+                        ) {
+                            handle_lock_action(
+                                act,
+                                &mut lock_screen,
+                                &hello_verifier,
+                                &input_hook,
+                                &media_bridge,
+                            );
+                        }
+                        frame_pacer.mark_dirty();
+                    } else if area_picker.is_open() {
+                        if pressed {
+                            if let Some(act) = area_picker.handle_key_down(vk, modifiers.shift) {
+                                handle_area_picker_action(
+                                    act,
+                                    &frozen_capture,
+                                    &screenshots_dir,
+                                    &mut clipboard_mgr,
+                                    &notif_bridge,
+                                    &mut sidebar_state,
+                                    &dnd_holds,
+                                    &cfg.notifications,
+                                    &sound_bank,
+                                    &audio_bridge,
+                                    &cfg.audio,
+                                    &svc_tx,
+                                    now,
+                                );
+                            }
+                            frame_pacer.mark_dirty();
+                        }
+                    } else if sidebar_state.is_open() && sidebar_state.wants_keyboard() {
                         if let Some(act) = sidebar_state.handle_key_down(vk, pressed) {
                             handle_sidebar_action(
                                 act,
@@ -1399,6 +1737,16 @@ async fn main() -> Result<()> {
                                 &mut dashboard_state,
                                 &mut osd_state,
                                 &mut wallpaper_candidates,
+                                &mut wallpaper_player,
+                                &mut sprites,
+                                &mut area_picker,
+                                &mut frozen_capture,
+                                &mut lock_screen,
+                                &input_hook,
+                                bounds,
+                                screen_w,
+                                screen_h,
+                                &cached_dock_windows,
                                 &running,
                                 now,
                             );
@@ -1422,19 +1770,49 @@ async fn main() -> Result<()> {
                     }
                 }
                 ShellInputEvent::PointerMove { x, y } => {
-                    let bar_changed = bar_state.handle_pointer_move(x, y, now);
-                    let dock_changed =
-                        dock_state.handle_pointer_move(x, y, screen_w, screen_h, &cfg.dock, now);
-                    let launcher_changed = launcher_state.handle_pointer_move(x, y);
-                    let overview_changed = overview_state.handle_pointer_move(x, y);
-                    let osd_changed = osd_state.handle_pointer_move(x, y);
-                    if bar_changed
-                        || dock_changed
-                        || launcher_changed
-                        || overview_changed
-                        || osd_changed
+                    if area_picker.is_open() {
+                        if area_picker.handle_pointer_move(x, y) {
+                            if area_picker.mode == AreaPickerMode::ColorPicker {
+                                if let Some(ref frame) = frozen_capture {
+                                    let ux = x.max(0.0).round() as u32;
+                                    let uy = y.max(0.0).round() as u32;
+                                    area_picker.set_hovered_color(frame.sample_rgba(ux, uy));
+                                    let loupe = frame.build_magnifier_loupe(
+                                        ux,
+                                        uy,
+                                        6,
+                                        7,
+                                        [palette.primary.r, palette.primary.g, palette.primary.b],
+                                    );
+                                    let _ = sprites.upsert_dynamic_rgba(
+                                        "picker:loupe",
+                                        loupe.width,
+                                        loupe.height,
+                                        &loupe.rgba,
+                                    );
+                                }
+                            }
+                            frame_pacer.mark_dirty();
+                        }
+                    } else if cfg.background.show_shimeji_pet
+                        && shimeji_state.handle_pointer_move(x, y)
                     {
                         frame_pacer.mark_dirty();
+                    } else {
+                        let bar_changed = bar_state.handle_pointer_move(x, y, now);
+                        let dock_changed = dock_state
+                            .handle_pointer_move(x, y, screen_w, screen_h, &cfg.dock, now);
+                        let launcher_changed = launcher_state.handle_pointer_move(x, y);
+                        let overview_changed = overview_state.handle_pointer_move(x, y);
+                        let osd_changed = osd_state.handle_pointer_move(x, y);
+                        if bar_changed
+                            || dock_changed
+                            || launcher_changed
+                            || overview_changed
+                            || osd_changed
+                        {
+                            frame_pacer.mark_dirty();
+                        }
                     }
                 }
                 ShellInputEvent::PointerLeave => {
@@ -1451,7 +1829,42 @@ async fn main() -> Result<()> {
                     pressed: true,
                     modifiers,
                 } => {
-                    if let Some(osd_act) = osd_state.handle_left_click(x, y) {
+                    if lock_screen.is_locked() {
+                        if let Some(act) = lock_screen.handle_left_click(
+                            x,
+                            y,
+                            cfg.lock_screen.use_windows_hello,
+                            hello_availability == HelloAvailability::Available,
+                        ) {
+                            handle_lock_action(
+                                act,
+                                &mut lock_screen,
+                                &hello_verifier,
+                                &input_hook,
+                                &media_bridge,
+                            );
+                        }
+                        frame_pacer.mark_dirty();
+                    } else if area_picker.is_open() {
+                        if let Some(act) = area_picker.handle_pointer_down(x, y, modifiers.shift) {
+                            handle_area_picker_action(
+                                act,
+                                &frozen_capture,
+                                &screenshots_dir,
+                                &mut clipboard_mgr,
+                                &notif_bridge,
+                                &mut sidebar_state,
+                                &dnd_holds,
+                                &cfg.notifications,
+                                &sound_bank,
+                                &audio_bridge,
+                                &cfg.audio,
+                                &svc_tx,
+                                now,
+                            );
+                        }
+                        frame_pacer.mark_dirty();
+                    } else if let Some(osd_act) = osd_state.handle_left_click(x, y) {
                         match osd_act {
                             OsdAction::ToggleVolumeMute => audio_bridge.toggle_master_mute(),
                             OsdAction::ToggleMicMute => audio_bridge.toggle_mic_mute(),
@@ -1555,6 +1968,16 @@ async fn main() -> Result<()> {
                                 &mut dashboard_state,
                                 &mut osd_state,
                                 &mut wallpaper_candidates,
+                                &mut wallpaper_player,
+                                &mut sprites,
+                                &mut area_picker,
+                                &mut frozen_capture,
+                                &mut lock_screen,
+                                &input_hook,
+                                bounds,
+                                screen_w,
+                                screen_h,
+                                &cached_dock_windows,
                                 &running,
                                 now,
                             );
@@ -1660,10 +2083,50 @@ async fn main() -> Result<()> {
                                 cfg.bar = new_bar;
                                 let _ = store.save(cfg.clone());
                             }
-                            BarAction::RequestPowerAction(halcyon_ui::PowerAction::PanicRestore) => {
-                                running.store(false, Ordering::SeqCst);
+                            BarAction::TriggerScreenCapture => {
+                                open_area_picker_mode(
+                                    AreaPickerMode::Screenshot,
+                                    bounds,
+                                    screen_w,
+                                    screen_h,
+                                    &cached_dock_windows,
+                                    &mut area_picker,
+                                    &mut frozen_capture,
+                                    &mut launcher_state,
+                                    &mut dashboard_state,
+                                    &mut overview_state,
+                                );
                             }
-                            _ => {}
+                            BarAction::RequestPowerAction(power_act) => match power_act {
+                                PowerAction::Lock => {
+                                    if cfg.lock_screen.enabled {
+                                        launcher_state.close();
+                                        dashboard_state.close();
+                                        sidebar_state.close();
+                                        utilities_state.close();
+                                        overview_state.close();
+                                        area_picker.close();
+                                        lock_screen.lock();
+                                        input_hook.set_session_locked(true);
+                                    } else {
+                                        let _ = execute_session_power_op(
+                                            SessionPowerOp::LockNativeWorkstation,
+                                        );
+                                    }
+                                }
+                                PowerAction::Sleep => {
+                                    let _ = execute_session_power_op(SessionPowerOp::Sleep);
+                                }
+                                PowerAction::Restart => {
+                                    let _ = execute_session_power_op(SessionPowerOp::Restart);
+                                }
+                                PowerAction::Shutdown => {
+                                    let _ = execute_session_power_op(SessionPowerOp::Shutdown);
+                                }
+                                PowerAction::PanicRestore => {
+                                    running.store(false, Ordering::SeqCst);
+                                }
+                            },
                         }
                         frame_pacer.mark_dirty();
                     } else if let Some(action) = dock_state.handle_left_click(x, y) {
@@ -1679,14 +2142,42 @@ async fn main() -> Result<()> {
                             }
                         }
                         frame_pacer.mark_dirty();
+                    } else if cfg.background.show_shimeji_pet
+                        && shimeji_state.handle_pointer_down(x, y)
+                    {
+                        frame_pacer.mark_dirty();
                     }
                 }
                 ShellInputEvent::PointerButton {
+                    x,
+                    y,
                     button: PointerButton::Left,
                     pressed: false,
                     ..
                 } => {
-                    if let Some(BarAction::ConfigMutated(new_bar)) = bar_state.commit_drag(&cfg.bar)
+                    if area_picker.is_open() {
+                        if let Some(act) = area_picker.handle_pointer_up(x, y) {
+                            handle_area_picker_action(
+                                act,
+                                &frozen_capture,
+                                &screenshots_dir,
+                                &mut clipboard_mgr,
+                                &notif_bridge,
+                                &mut sidebar_state,
+                                &dnd_holds,
+                                &cfg.notifications,
+                                &sound_bank,
+                                &audio_bridge,
+                                &cfg.audio,
+                                &svc_tx,
+                                now,
+                            );
+                        }
+                        frame_pacer.mark_dirty();
+                    } else if cfg.background.show_shimeji_pet && shimeji_state.handle_pointer_up() {
+                        frame_pacer.mark_dirty();
+                    } else if let Some(BarAction::ConfigMutated(new_bar)) =
+                        bar_state.commit_drag(&cfg.bar)
                     {
                         cfg.bar = new_bar;
                         let _ = store.save(cfg.clone());
@@ -1759,6 +2250,7 @@ async fn main() -> Result<()> {
                             new_bounds.height().max(1) as u32,
                         );
                     }
+                    wallpaper_player.mark_gpu_dirty();
                     frame_pacer.mark_dirty();
                 }
                 ShellInputEvent::DisplayTopologyChanged | ShellInputEvent::PointerButton { .. } => {
@@ -1784,7 +2276,9 @@ async fn main() -> Result<()> {
 
         // Sync overlay keyboard interactivity (`WS_EX_NOACTIVATE` toggle + FocusReturn).
         overlay.set_keyboard_interactive(
-            launcher_state.is_open()
+            lock_screen.is_locked()
+                || area_picker.is_open()
+                || launcher_state.is_open()
                 || dashboard_state.wants_keyboard()
                 || sidebar_state.wants_keyboard()
                 || overview_state.is_open(),
@@ -1917,15 +2411,84 @@ async fn main() -> Result<()> {
             })
             .collect();
         dwm_thumbnails.sync_slots(
-            cfg.overview.live_dwm_thumbnails && overview_state.is_open(),
+            !lock_screen.is_locked()
+                && cfg.overview.live_dwm_thumbnails
+                && overview_state.is_open(),
             &thumb_slots,
         );
 
-        let vis_needed =
-            dashboard_state.shows_live_visualizer() && active_budget.visualizer_fps_cap > 0;
+        let vis_needed = (dashboard_state.shows_live_visualizer()
+            || (cfg.background.show_edge_audio_visualizer
+                && !lock_screen.is_locked()
+                && !any_window_maximized))
+            && active_budget.visualizer_fps_cap > 0;
         audio_bridge.set_visualizer_active(vis_needed);
         let spectrum_frame = audio_bridge.spectrum();
         frame_pacer.set_audio_visualizer_active(vis_needed && spectrum_frame.is_audible);
+
+        // Wave 5 Wallpaper Deck (GIF/Static + Depth-Clock), Desktop Immersion, Shimeji, Area Picker & Lock Screen.
+        let wp_paused = WallpaperDeckPlayer::should_pause_animation(
+            &cfg.background,
+            &cfg.gpu_power,
+            &active_budget,
+            bar_ctx.power_source,
+            any_window_maximized || fullscreen_active,
+        );
+        let wp_anim = wallpaper_player.tick(dt_secs, wp_paused);
+        wallpaper_player.sync_depth_mask_into_sprites(&mut sprites);
+        if let Some(dirty_frame) = wallpaper_player.take_dirty_frame() {
+            if let Some(comp) = compositor.as_mut() {
+                comp.upload_wallpaper_backdrop(
+                    dirty_frame.width,
+                    dirty_frame.height,
+                    &dirty_frame.rgba,
+                );
+            }
+            frame_pacer.mark_dirty();
+        }
+
+        let media_playing = bar_ctx.media.as_ref().is_some_and(|m| m.is_playing);
+        let active_lyric_idx = bar_ctx.media.as_ref().and_then(|m| {
+            let pos_ms = (m.position_secs.max(0.0) * 1000.0) as u64;
+            lyric_window_at(&active_lyrics, pos_ms).3
+        });
+        let desktop_anim = desktop_layer.tick(
+            dt_secs,
+            &cfg.background,
+            &active_budget,
+            media_playing,
+            active_lyric_idx,
+            spectrum_frame.is_audible,
+        );
+        let play_area = [
+            if cfg.bar.enabled && matches!(cfg.bar.edge, ScreenEdge::Left) {
+                cfg.bar.thickness_px * dpi_scale
+            } else {
+                cfg.frame.thickness_px * dpi_scale
+            },
+            top_inset,
+            (screen_w - right_inset - cfg.frame.thickness_px * dpi_scale).max(160.0),
+            (screen_h - top_inset - bottom_inset).max(160.0),
+        ];
+        let shimeji_anim = cfg.background.show_shimeji_pet
+            && !lock_screen.is_locked()
+            && active_budget.effective_mode != EffectiveRenderMode::GamingSuspended
+            && shimeji_state.tick(dt_secs, play_area, dpi_scale);
+        let picker_anim = area_picker.tick(dt_secs, screen_w, dpi_scale);
+        let lock_anim = lock_screen.tick(dt_secs, &cfg.lock_screen, hello_verifier.is_verifying());
+
+        let bad_apple_live = cfg.background.enable_bad_apple_easter_egg
+            && active_budget.allow_shader_wallpapers
+            && !lock_screen.is_locked();
+        if let Some(comp) = compositor.as_mut() {
+            if bad_apple_live {
+                let (bw, bh, mask_r8) = desktop_layer.render_bad_apple_mask_frame();
+                comp.update_bad_apple_mask(true, bw, bh, mask_r8, 4.0 / 3.0, false);
+            } else {
+                comp.update_bad_apple_mask(false, 0, 0, &[], 4.0 / 3.0, false);
+            }
+        }
+        frame_pacer.set_shader_wallpaper_active(wp_anim || bad_apple_live);
 
         let active_springs = u32::from(bar_anim)
             + u32::from(dock_anim)
@@ -1935,6 +2498,10 @@ async fn main() -> Result<()> {
             + u32::from(utilities_anim)
             + u32::from(overview_anim)
             + u32::from(osd_anim)
+            + u32::from(desktop_anim)
+            + u32::from(shimeji_anim)
+            + u32::from(picker_anim)
+            + u32::from(lock_anim)
             + u32::from(timers.is_running() && utilities_state.is_open());
         frame_pacer.set_active_springs(active_springs);
 
@@ -1969,7 +2536,7 @@ async fn main() -> Result<()> {
                     gpu_adapter_name: &gpu_adapter_name,
                     media: bar_ctx.media.as_ref(),
                     spectrum: &spectrum_frame,
-                    lyrics: &[],
+                    lyrics: &active_lyrics,
                     weather: &weather_snap,
                     notes: notes_store.notes(),
                     active_note_index: notes_store.active_index(),
@@ -2025,6 +2592,37 @@ async fn main() -> Result<()> {
                     quick_share_transfers: &qs_transfers,
                 };
 
+                let desktop_ctx = DesktopLayerData {
+                    media: bar_ctx.media.as_ref(),
+                    lyrics: &active_lyrics,
+                    spectrum: &spectrum_frame,
+                    any_window_maximized,
+                    bar_edge: cfg.bar.edge,
+                    bar_thickness_px: cfg.bar.thickness_px * dpi_scale,
+                    dock_reserved_bottom_px: if cfg.dock.enabled && !dock_state.dodging {
+                        (cfg.dock.icon_size_px + 28.0) * dpi_scale
+                    } else {
+                        bottom_inset
+                    },
+                };
+                let wm_label_str = format!("Halcyon ({:?})", active_layout_mode);
+                let lock_ctx = LockScreenDataContext {
+                    user_name: &user_name,
+                    os_label: "Windows 11 x64",
+                    wm_label: &wm_label_str,
+                    gpu_adapter_name: &gpu_adapter_name,
+                    uptime_label: &uptime_label,
+                    power_source: bar_ctx.power_source,
+                    weather: &weather_snap,
+                    use_celsius: cfg.dashboard.use_celsius,
+                    telemetry: &bar_ctx.telemetry,
+                    media: bar_ctx.media.as_ref(),
+                    notifications: &notifs_list,
+                    hello_available: hello_availability == HelloAvailability::Available,
+                    hello_verifying: hello_verifier.is_verifying(),
+                    hello_status_label: hello_availability.label(),
+                };
+
                 let assembled = build_shell_frame_with_drawers(
                     screen_w,
                     screen_h,
@@ -2050,15 +2648,29 @@ async fn main() -> Result<()> {
                             active_workspace: wm.active_workspace(),
                             active_layout: active_layout_mode,
                         }),
+                        wave5: Some(Wave5DesktopAndLockFrame {
+                            desktop: &desktop_layer,
+                            desktop_data: &desktop_ctx,
+                            shimeji: &shimeji_state,
+                            area_picker: &area_picker,
+                            lock_screen: &mut lock_screen,
+                            lock_data: &lock_ctx,
+                        }),
                     },
                     &mut atlas,
                     &bar_ctx,
                 );
                 if let Some(Err(err)) = compositor.as_mut().map(|comp| {
-                    comp.render_frame_with_sprites(&assembled, &mut atlas, &mut sprites, &active_budget)
+                    comp.render_frame_with_sprites(
+                        &assembled,
+                        &mut atlas,
+                        &mut sprites,
+                        &active_budget,
+                    )
                 }) {
                     warn!(error = %err, "frame render error — will reconfigure on next frame");
                 }
+                lock_screen.note_frame_presented();
                 overlay.update_hit_scene(assembled.hit_scene);
                 frame_pacer.record_present(now);
                 Duration::from_millis(4)
@@ -2086,6 +2698,7 @@ async fn main() -> Result<()> {
         sync_window_dwm_chrome(prev, None, false);
     }
     recorder.stop_recording();
+    input_hook.set_session_locked(false);
     let _ = notes_store.save_if_dirty();
     osd_suppressor.restore_all();
     overlay.set_keyboard_interactive(false);
@@ -2530,6 +3143,178 @@ fn handle_utilities_action(
 }
 
 #[allow(clippy::too_many_arguments)]
+fn open_area_picker_mode(
+    mode: AreaPickerMode,
+    bounds: PixelRect,
+    screen_w: f32,
+    screen_h: f32,
+    windows: &[DockWindowSnapshot],
+    picker: &mut AreaPickerState,
+    frozen_capture: &mut Option<CapturedFrameRgba>,
+    launcher: &mut LauncherState,
+    dashboard: &mut DashboardState,
+    overview: &mut OverviewState,
+) {
+    launcher.close();
+    dashboard.close();
+    overview.close();
+    *frozen_capture = capture_monitor_rgba(bounds).ok();
+    let client_rects: Vec<[f32; 4]> = windows
+        .iter()
+        .filter(|w| !w.is_minimized)
+        .filter_map(|w| {
+            let rw = (w.rect_px[2] - w.rect_px[0]) as f32;
+            let rh = (w.rect_px[3] - w.rect_px[1]) as f32;
+            if rw >= 40.0 && rh >= 40.0 {
+                Some([w.rect_px[0] as f32, w.rect_px[1] as f32, rw, rh])
+            } else {
+                None
+            }
+        })
+        .collect();
+    picker.open_mode(mode, screen_w, screen_h, client_rects);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_area_picker_action(
+    action: AreaPickerAction,
+    frozen_capture: &Option<CapturedFrameRgba>,
+    screenshots_dir: &Path,
+    clipboard_mgr: &mut ClipboardHistoryManager,
+    notif_bridge: &WinRtNotificationBridge,
+    sidebar_state: &mut SidebarState,
+    dnd_holds: &DndHoldRegistry,
+    notif_cfg: &halcyon_config::NotificationsConfig,
+    sound_bank: &UiSoundBank,
+    audio_bridge: &WasapiAudioBridge,
+    audio_cfg: &halcyon_config::AudioConfig,
+    svc_tx: &mpsc::UnboundedSender<AsyncServiceEvent>,
+    now: Instant,
+) {
+    match action {
+        AreaPickerAction::CommitRegion { mode, x, y, w, h } => {
+            let Some(crop) = frozen_capture
+                .as_ref()
+                .and_then(|f| f.crop_region(x, y, w, h))
+            else {
+                return;
+            };
+            match mode {
+                AreaPickerMode::Screenshot => {
+                    play_ui_sfx(
+                        sound_bank,
+                        audio_bridge,
+                        audio_cfg.ui_sounds_enabled,
+                        audio_cfg.ui_sound_volume,
+                        UiSoundEffect::CameraShutter,
+                    );
+                    let body = match save_screenshot_and_copy(&crop, screenshots_dir) {
+                        Ok((saved, copied)) => format!(
+                            "Saved {} ({})",
+                            saved
+                                .file_name()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("screenshot.png"),
+                            if copied {
+                                "copied to clipboard"
+                            } else {
+                                "saved"
+                            }
+                        ),
+                        Err(err) => format!("Save failed: {err}"),
+                    };
+                    let n =
+                        notif_bridge.push_local("Halcyon Capture", "Screenshot Taken", body, false);
+                    sidebar_state.show_toast(n, dnd_holds.is_quiet(), notif_cfg, now);
+                }
+                AreaPickerMode::OcrCapture => {
+                    let tx = svc_tx.clone();
+                    std::thread::spawn(move || {
+                        let res = recognize_text_winrt_ocr(&crop).map_err(|e| e.to_string());
+                        let _ = tx.send(AsyncServiceEvent::OcrCompleted(res));
+                    });
+                }
+                AreaPickerMode::VisualLens => {
+                    let body = match launch_visual_lens_with_capture(&crop, screenshots_dir) {
+                        Ok(saved) => format!(
+                            "Image copied & saved ({}) — press Ctrl+V in Google Lens",
+                            saved
+                                .file_name()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("lens.png")
+                        ),
+                        Err(err) => format!("Visual Lens failed: {err}"),
+                    };
+                    let n = notif_bridge.push_local("Visual Lens", "Ready to Search", body, false);
+                    sidebar_state.show_toast(n, dnd_holds.is_quiet(), notif_cfg, now);
+                }
+                AreaPickerMode::ColorPicker => {}
+            }
+        }
+        AreaPickerAction::CommitColor {
+            hex,
+            oklch_text,
+            copy_oklch,
+            ..
+        } => {
+            let copied = if copy_oklch {
+                oklch_text.clone()
+            } else {
+                hex.clone()
+            };
+            let _ = clipboard_mgr.copy_and_record(&copied);
+            let n = notif_bridge.push_local(
+                "Color Picker",
+                format!("Copied {copied}"),
+                format!("HEX {hex}  |  {oklch_text}"),
+                false,
+            );
+            sidebar_state.show_toast(n, dnd_holds.is_quiet(), notif_cfg, now);
+        }
+        AreaPickerAction::SwitchMode(_) | AreaPickerAction::Cancel => {}
+    }
+}
+
+fn handle_lock_action(
+    action: LockScreenAction,
+    lock_screen: &mut LockScreenState,
+    hello_verifier: &WindowsHelloVerifier,
+    input_hook: &GlobalInputHook,
+    media_bridge: &GsmtcMediaBridge,
+) {
+    match action {
+        LockScreenAction::RequestWindowsHello => {
+            lock_screen.set_status_banner(Some(
+                "Waiting for Windows Hello verification...".to_string(),
+            ));
+            let _ = hello_verifier.request_verification("Verify your identity to unlock Halcyon");
+        }
+        LockScreenAction::UnlockDirect => {
+            lock_screen.unlock();
+            input_hook.set_session_locked(false);
+        }
+        LockScreenAction::MediaPlayPause => {
+            media_bridge.send_command(MediaTransportCommand::PlayPause);
+        }
+        LockScreenAction::MediaPrev => {
+            media_bridge.send_command(MediaTransportCommand::Previous);
+        }
+        LockScreenAction::MediaNext => {
+            media_bridge.send_command(MediaTransportCommand::Next);
+        }
+        LockScreenAction::SessionSleep => {
+            let _ = execute_session_power_op(SessionPowerOp::Sleep);
+        }
+        LockScreenAction::SessionRestart => {
+            let _ = execute_session_power_op(SessionPowerOp::Restart);
+        }
+        LockScreenAction::SessionShutdown => {
+            let _ = execute_session_power_op(SessionPowerOp::Shutdown);
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn handle_launcher_action(
     action: LauncherAction,
     cfg: &mut HalcyonConfig,
@@ -2543,6 +3328,16 @@ fn handle_launcher_action(
     dashboard: &mut DashboardState,
     osd: &mut OsdState,
     wallpaper_candidates: &mut Vec<WallpaperCandidate>,
+    wallpaper_player: &mut WallpaperDeckPlayer,
+    sprites: &mut SpriteAtlas,
+    area_picker: &mut AreaPickerState,
+    frozen_capture: &mut Option<CapturedFrameRgba>,
+    lock_screen: &mut LockScreenState,
+    input_hook: &GlobalInputHook,
+    bounds: PixelRect,
+    screen_w: f32,
+    screen_h: f32,
+    windows: &[DockWindowSnapshot],
     running: &Arc<AtomicBool>,
     now: Instant,
 ) {
@@ -2560,6 +3355,9 @@ fn handle_launcher_action(
             if let Some(img_path) = path {
                 let _ = apply_desktop_wallpaper(&img_path);
                 cfg.background.active_wallpaper = Some(img_path.clone());
+                if wallpaper_player.load_wallpaper(&img_path) {
+                    wallpaper_player.sync_depth_mask_into_sprites(sprites);
+                }
                 if cfg.appearance.adaptive_wallpaper_chroma {
                     if let Ok(seeds) = extract_seeds_from_file(&img_path) {
                         *palette = HalcyonPalette::from_seeds(
@@ -2587,6 +3385,38 @@ fn handle_launcher_action(
         LauncherAction::RunShellCommand(cmd) => match cmd {
             LauncherShellCommand::OpenDashboard => dashboard.open_tab(DashboardTab::Dash),
             LauncherShellCommand::OpenTerminalTab => dashboard.open_tab(DashboardTab::Terminal),
+            LauncherShellCommand::RegionScreenshot => {
+                *frozen_capture = capture_monitor_rgba(bounds).ok();
+                let rects = windows
+                    .iter()
+                    .filter(|w| !w.is_minimized)
+                    .map(|w| {
+                        [
+                            w.rect_px[0] as f32,
+                            w.rect_px[1] as f32,
+                            (w.rect_px[2] - w.rect_px[0]).max(1) as f32,
+                            (w.rect_px[3] - w.rect_px[1]).max(1) as f32,
+                        ]
+                    })
+                    .collect();
+                area_picker.open_mode(AreaPickerMode::Screenshot, screen_w, screen_h, rects);
+            }
+            LauncherShellCommand::RegionOcr => {
+                *frozen_capture = capture_monitor_rgba(bounds).ok();
+                area_picker.open_mode(AreaPickerMode::OcrCapture, screen_w, screen_h, Vec::new());
+            }
+            LauncherShellCommand::ColorPicker => {
+                *frozen_capture = capture_monitor_rgba(bounds).ok();
+                area_picker.open_mode(AreaPickerMode::ColorPicker, screen_w, screen_h, Vec::new());
+            }
+            LauncherShellCommand::LockSession => {
+                if cfg.lock_screen.enabled {
+                    lock_screen.lock();
+                    input_hook.set_session_locked(true);
+                } else {
+                    let _ = execute_session_power_op(SessionPowerOp::LockNativeWorkstation);
+                }
+            }
             LauncherShellCommand::CycleGpuMode => {
                 cfg.gpu_power.mode = cycle_gpu_mode(cfg.gpu_power.mode);
                 governor.set_config(cfg.gpu_power.clone());

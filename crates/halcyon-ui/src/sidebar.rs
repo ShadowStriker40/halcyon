@@ -212,7 +212,8 @@ impl SidebarState {
         }
         self.active_toast = Some(ActiveToastPopup {
             notif,
-            expires_at: now + Duration::from_millis(u64::from(cfg.toast_timeout_ms.clamp(1500, 15000))),
+            expires_at: now
+                + Duration::from_millis(u64::from(cfg.toast_timeout_ms.clamp(1500, 15000))),
         });
     }
 
@@ -722,7 +723,11 @@ impl SidebarState {
             [outline[0], outline[1], outline[2], 0.35 * alpha],
             0.0,
         );
-        let dnd_txt = if data.dnd_quiet { "DND Active" } else { "DND Off" };
+        let dnd_txt = if data.dnd_quiet {
+            "DND Active"
+        } else {
+            "DND Off"
+        };
         let dnd_col = if data.dnd_quiet { on_primary } else { fg };
         atlas.push_text(
             draw,
@@ -932,7 +937,11 @@ impl SidebarState {
         let error_col = palette.error.to_f32_array();
 
         let provider = AiProviderKind::parse(&data.ai_config.provider);
-        let hdr = format!("{}  |  {}", provider.label(), truncate(&data.ai_config.model, 18));
+        let hdr = format!(
+            "{}  |  {}",
+            provider.label(),
+            truncate(&data.ai_config.model, 18)
+        );
         atlas.push_text(
             draw,
             FontFace::MonoTabular,
@@ -1174,7 +1183,11 @@ impl SidebarState {
         } else {
             &self.ai_input_line
         };
-        let dcol = if self.ai_input_line.is_empty() { muted } else { fg };
+        let dcol = if self.ai_input_line.is_empty() {
+            muted
+        } else {
+            fg
+        };
         atlas.push_text(
             draw,
             FontFace::DisplaySans,
@@ -1297,7 +1310,10 @@ impl SidebarState {
                 11.5 * scale,
                 [fg[0], fg[1], fg[2], alpha],
             );
-            let meta = format!("{}  |  {} pts  |  {} cmts", item.domain, item.points, item.comments);
+            let meta = format!(
+                "{}  |  {} pts  |  {} cmts",
+                item.domain, item.points, item.comments
+            );
             atlas.push_text(
                 draw,
                 FontFace::MonoTabular,

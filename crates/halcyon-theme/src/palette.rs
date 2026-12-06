@@ -82,8 +82,10 @@ impl HalcyonPalette {
 
         if dark_mode {
             let surface = Oklch::new(0.155, (p_c * 0.14).min(0.022), p_h).to_rgba8_gamut_mapped();
-            let surface_dim = Oklch::new(0.135, (p_c * 0.12).min(0.018), p_h).to_rgba8_gamut_mapped();
-            let surface_bright = Oklch::new(0.28, (p_c * 0.16).min(0.028), p_h).to_rgba8_gamut_mapped();
+            let surface_dim =
+                Oklch::new(0.135, (p_c * 0.12).min(0.018), p_h).to_rgba8_gamut_mapped();
+            let surface_bright =
+                Oklch::new(0.28, (p_c * 0.16).min(0.028), p_h).to_rgba8_gamut_mapped();
             let c_lowest = Oklch::new(0.125, (p_c * 0.10).min(0.016), p_h).to_rgba8_gamut_mapped();
             let c_low = Oklch::new(0.185, (p_c * 0.15).min(0.024), p_h).to_rgba8_gamut_mapped();
             let c_mid = Oklch::new(0.215, (p_c * 0.17).min(0.028), p_h).to_rgba8_gamut_mapped();
@@ -106,7 +108,8 @@ impl HalcyonPalette {
                 c_mid,
                 4.6,
             );
-            let primary_hover = Oklch::new(0.86, (p_c * 0.92).max(0.05), p_h).to_rgba8_gamut_mapped();
+            let primary_hover =
+                Oklch::new(0.86, (p_c * 0.92).max(0.05), p_h).to_rgba8_gamut_mapped();
             let on_primary = enforce_wcag_contrast(
                 Oklch::new(0.14, p_c * 0.3, p_h).to_rgba8_gamut_mapped(),
                 primary,
@@ -213,7 +216,8 @@ impl HalcyonPalette {
             }
         } else {
             let surface = Oklch::new(0.965, (p_c * 0.08).min(0.012), p_h).to_rgba8_gamut_mapped();
-            let surface_dim = Oklch::new(0.91, (p_c * 0.09).min(0.015), p_h).to_rgba8_gamut_mapped();
+            let surface_dim =
+                Oklch::new(0.91, (p_c * 0.09).min(0.015), p_h).to_rgba8_gamut_mapped();
             let surface_bright = Oklch::new(0.985, 0.005, p_h).to_rgba8_gamut_mapped();
             let c_lowest = Rgba8::rgb(255, 255, 255);
             let c_low = Oklch::new(0.945, 0.010, p_h).to_rgba8_gamut_mapped();

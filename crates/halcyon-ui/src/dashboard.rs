@@ -649,44 +649,134 @@ impl DashboardState {
         match self.active_tab {
             DashboardTab::Dash => {
                 self.emit_dash_tab(
-                    draw, atlas, palette, config, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary, secondary, tertiary, shadow,
+                    draw,
+                    atlas,
+                    palette,
+                    config,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
+                    secondary,
+                    tertiary,
+                    shadow,
                 );
             }
             DashboardTab::Media => {
                 self.emit_media_tab(
-                    draw, atlas, palette, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary, tertiary, shadow,
+                    draw,
+                    atlas,
+                    palette,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
+                    tertiary,
+                    shadow,
                 );
             }
             DashboardTab::Performance => {
                 self.emit_performance_tab(
-                    draw, atlas, palette, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary, secondary, tertiary, shadow,
+                    draw,
+                    atlas,
+                    palette,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
+                    secondary,
+                    tertiary,
+                    shadow,
                 );
             }
             DashboardTab::Weather => {
                 self.emit_weather_tab(
-                    draw, atlas, config, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary, secondary, shadow,
+                    draw,
+                    atlas,
+                    config,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
+                    secondary,
+                    shadow,
                 );
             }
             DashboardTab::Notes => {
                 self.emit_notes_tab(
-                    draw, atlas, palette, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary, shadow,
+                    draw,
+                    atlas,
+                    palette,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
+                    shadow,
                 );
             }
             DashboardTab::Wallhaven => {
                 self.emit_wallhaven_tab(
-                    draw, atlas, palette, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary, shadow,
+                    draw,
+                    atlas,
+                    palette,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
+                    shadow,
                 );
             }
             DashboardTab::Terminal => {
                 self.emit_terminal_tab(
-                    draw, atlas, palette, data, [body_x, body_y, body_w, body_h],
-                    scale, alpha, surf_low, surf_hi, outline, fg, fg_muted, primary,
+                    draw,
+                    atlas,
+                    palette,
+                    data,
+                    [body_x, body_y, body_w, body_h],
+                    scale,
+                    alpha,
+                    surf_low,
+                    surf_hi,
+                    outline,
+                    fg,
+                    fg_muted,
+                    primary,
                 );
             }
         }
@@ -720,9 +810,35 @@ impl DashboardState {
 
         // Left Top: User + Clock Hero Card
         let hero_h = 124.0 * scale;
-        draw.push_rounded_rect(ax, ay, left_w, hero_h, 16.0 * scale, surf_hi, 1.0, outline, shadow);
-        atlas.push_text(draw, FontFace::MonoTabular, data.clock_primary, ax + 18.0 * scale, ay + 16.0 * scale, 34.0 * scale, fg);
-        atlas.push_text(draw, FontFace::DisplaySans, data.clock_date, ax + 18.0 * scale, ay + 58.0 * scale, 13.0 * scale, fg_muted);
+        draw.push_rounded_rect(
+            ax,
+            ay,
+            left_w,
+            hero_h,
+            16.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            shadow,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            data.clock_primary,
+            ax + 18.0 * scale,
+            ay + 16.0 * scale,
+            34.0 * scale,
+            fg,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            data.clock_date,
+            ax + 18.0 * scale,
+            ay + 58.0 * scale,
+            13.0 * scale,
+            fg_muted,
+        );
         atlas.push_text(
             draw,
             FontFace::DisplaySans,
@@ -736,10 +852,36 @@ impl DashboardState {
         // Left Mid: Weather + Quick Media
         let mid_y = ay + hero_h + gap;
         let mid_h = 112.0 * scale;
-        draw.push_rounded_rect(ax, mid_y, left_w, mid_h, 16.0 * scale, surf_low, 1.0, outline, 0.0);
-        let temp_str = WeatherForecastSnapshot::format_temp(data.weather.temp_c, config.use_celsius);
-        atlas.push_icon(draw, VectorIcon::WeatherSun, ax + 16.0 * scale, mid_y + 16.0 * scale, 22.0 * scale, tertiary);
-        atlas.push_text(draw, FontFace::MonoTabular, &temp_str, ax + 46.0 * scale, mid_y + 14.0 * scale, 22.0 * scale, fg);
+        draw.push_rounded_rect(
+            ax,
+            mid_y,
+            left_w,
+            mid_h,
+            16.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        let temp_str =
+            WeatherForecastSnapshot::format_temp(data.weather.temp_c, config.use_celsius);
+        atlas.push_icon(
+            draw,
+            VectorIcon::WeatherSun,
+            ax + 16.0 * scale,
+            mid_y + 16.0 * scale,
+            22.0 * scale,
+            tertiary,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &temp_str,
+            ax + 46.0 * scale,
+            mid_y + 14.0 * scale,
+            22.0 * scale,
+            fg,
+        );
         atlas.push_text(
             draw,
             FontFace::DisplaySans,
@@ -754,12 +896,30 @@ impl DashboardState {
             .map(|m| format!("{} - {}", m.title, m.artist))
             .unwrap_or_else(|| "No active media session".to_string());
         let short_track: String = track_line.chars().take(34).collect();
-        atlas.push_text(draw, FontFace::DisplaySans, &short_track, ax + 16.0 * scale, mid_y + 76.0 * scale, 11.5 * scale, fg);
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            &short_track,
+            ax + 16.0 * scale,
+            mid_y + 76.0 * scale,
+            11.5 * scale,
+            fg,
+        );
 
         // Left Bottom: 4 Resource Ring Gauges (CPU, RAM, Disk, Battery)
         let res_y = mid_y + mid_h + gap;
         let res_h = (ah - (res_y - ay)).max(84.0 * scale);
-        draw.push_rounded_rect(ax, res_y, left_w, res_h, 16.0 * scale, surf_low, 1.0, outline, 0.0);
+        draw.push_rounded_rect(
+            ax,
+            res_y,
+            left_w,
+            res_h,
+            16.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
         let ram_pct = if data.telemetry.ram_total_bytes > 0 {
             (data.telemetry.ram_used_bytes as f64 / data.telemetry.ram_total_bytes as f64) as f32
         } else {
@@ -773,9 +933,16 @@ impl DashboardState {
             ("CPU", data.telemetry.cpu_percent / 100.0, primary),
             ("RAM", ram_pct, secondary),
             ("DSK", data.telemetry.disk_used_percent / 100.0, tertiary),
-            ("PWR", batt_pct, with_alpha(palette.success.to_f32_array(), alpha)),
+            (
+                "PWR",
+                batt_pct,
+                with_alpha(palette.success.to_f32_array(), alpha),
+            ),
         ];
-        let track = with_alpha(palette.surface_container_highest.to_f32_array(), 0.8 * alpha);
+        let track = with_alpha(
+            palette.surface_container_highest.to_f32_array(),
+            0.8 * alpha,
+        );
         let cell_w = left_w / 4.0;
         let ring_sz = 46.0 * scale;
         for (i, (lbl, val, col)) in rings.into_iter().enumerate() {
@@ -784,24 +951,104 @@ impl DashboardState {
             draw.push_ring_gauge(cx, cy, ring_sz, 4.5 * scale, val, col, track);
             let pct_s = format!("{}%", (val.clamp(0.0, 1.0) * 100.0).round() as i32);
             let (tw, _) = atlas.measure_text(FontFace::MonoTabular, &pct_s, 10.5 * scale);
-            atlas.push_text(draw, FontFace::MonoTabular, &pct_s, cx + (ring_sz - tw) * 0.5, cy + (ring_sz - 10.5 * scale) * 0.5, 10.5 * scale, fg);
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &pct_s,
+                cx + (ring_sz - tw) * 0.5,
+                cy + (ring_sz - 10.5 * scale) * 0.5,
+                10.5 * scale,
+                fg,
+            );
             let (lw, _) = atlas.measure_text(FontFace::DisplaySans, lbl, 10.0 * scale);
-            atlas.push_text(draw, FontFace::DisplaySans, lbl, cx + (ring_sz - lw) * 0.5, cy + ring_sz + 5.0 * scale, 10.0 * scale, fg_muted);
+            atlas.push_text(
+                draw,
+                FontFace::DisplaySans,
+                lbl,
+                cx + (ring_sz - lw) * 0.5,
+                cy + ring_sz + 5.0 * scale,
+                10.0 * scale,
+                fg_muted,
+            );
         }
 
         // Right Panel: Interactive Monthly Calendar Grid
         let rx = ax + left_w + gap;
-        draw.push_rounded_rect(rx, ay, right_w, ah, 16.0 * scale, surf_hi, 1.0, outline, shadow);
+        draw.push_rounded_rect(
+            rx,
+            ay,
+            right_w,
+            ah,
+            16.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            shadow,
+        );
         let month_name = month_title(self.calendar_year, self.calendar_month);
-        atlas.push_text(draw, FontFace::DisplaySans, &month_name, rx + 20.0 * scale, ay + 18.0 * scale, 16.0 * scale, fg);
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            &month_name,
+            rx + 20.0 * scale,
+            ay + 18.0 * scale,
+            16.0 * scale,
+            fg,
+        );
 
         let btn_sz = 26.0 * scale;
-        self.cal_prev_rect = [rx + right_w - 74.0 * scale, ay + 14.0 * scale, btn_sz, btn_sz];
-        self.cal_next_rect = [rx + right_w - 42.0 * scale, ay + 14.0 * scale, btn_sz, btn_sz];
-        draw.push_rounded_rect(self.cal_prev_rect[0], self.cal_prev_rect[1], btn_sz, btn_sz, 8.0 * scale, surf_low, 1.0, outline, 0.0);
-        draw.push_rounded_rect(self.cal_next_rect[0], self.cal_next_rect[1], btn_sz, btn_sz, 8.0 * scale, surf_low, 1.0, outline, 0.0);
-        atlas.push_text(draw, FontFace::MonoTabular, "<", self.cal_prev_rect[0] + 8.0 * scale, self.cal_prev_rect[1] + 6.0 * scale, 13.0 * scale, fg);
-        atlas.push_text(draw, FontFace::MonoTabular, ">", self.cal_next_rect[0] + 8.0 * scale, self.cal_next_rect[1] + 6.0 * scale, 13.0 * scale, fg);
+        self.cal_prev_rect = [
+            rx + right_w - 74.0 * scale,
+            ay + 14.0 * scale,
+            btn_sz,
+            btn_sz,
+        ];
+        self.cal_next_rect = [
+            rx + right_w - 42.0 * scale,
+            ay + 14.0 * scale,
+            btn_sz,
+            btn_sz,
+        ];
+        draw.push_rounded_rect(
+            self.cal_prev_rect[0],
+            self.cal_prev_rect[1],
+            btn_sz,
+            btn_sz,
+            8.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        draw.push_rounded_rect(
+            self.cal_next_rect[0],
+            self.cal_next_rect[1],
+            btn_sz,
+            btn_sz,
+            8.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            "<",
+            self.cal_prev_rect[0] + 8.0 * scale,
+            self.cal_prev_rect[1] + 6.0 * scale,
+            13.0 * scale,
+            fg,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            ">",
+            self.cal_next_rect[0] + 8.0 * scale,
+            self.cal_next_rect[1] + 6.0 * scale,
+            13.0 * scale,
+            fg,
+        );
 
         let weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
         let grid_x = rx + 18.0 * scale;
@@ -809,7 +1056,15 @@ impl DashboardState {
         let col_w = grid_w / 7.0;
         let hdr_y = ay + 54.0 * scale;
         for (i, wd) in weekdays.iter().enumerate() {
-            atlas.push_text(draw, FontFace::MonoTabular, wd, grid_x + i as f32 * col_w + 10.0 * scale, hdr_y, 11.0 * scale, fg_muted);
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                wd,
+                grid_x + i as f32 * col_w + 10.0 * scale,
+                hdr_y,
+                11.0 * scale,
+                fg_muted,
+            );
         }
 
         let today = Local::now().date_naive();
@@ -878,7 +1133,17 @@ impl DashboardState {
     ) {
         let [ax, ay, aw, ah] = area;
         let top_h = 164.0 * scale;
-        draw.push_rounded_rect(ax, ay, aw, top_h, 16.0 * scale, surf_hi, 1.0, outline, shadow);
+        draw.push_rounded_rect(
+            ax,
+            ay,
+            aw,
+            top_h,
+            16.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            shadow,
+        );
 
         // Cover chroma emblem + beat pulse ring
         let art_sz = 124.0 * scale;
@@ -906,25 +1171,80 @@ impl DashboardState {
         let info_x = ax + art_sz + 40.0 * scale;
         let info_w = (aw - art_sz - 60.0 * scale).max(120.0);
         let (title, artist, playing, pos, dur) = match data.media {
-            Some(m) => (m.title.as_str(), m.artist.as_str(), m.is_playing, m.position_secs, m.duration_secs),
-            None => ("Nothing Playing", "Play audio in Spotify, Browser, or VLC for live GSMTC + WASAPI FFT", false, 0.0, 0.0),
+            Some(m) => (
+                m.title.as_str(),
+                m.artist.as_str(),
+                m.is_playing,
+                m.position_secs,
+                m.duration_secs,
+            ),
+            None => (
+                "Nothing Playing",
+                "Play audio in Spotify, Browser, or VLC for live GSMTC + WASAPI FFT",
+                false,
+                0.0,
+                0.0,
+            ),
         };
-        atlas.push_text(draw, FontFace::DisplaySans, &title.chars().take(42).collect::<String>(), info_x, ay + 22.0 * scale, 18.0 * scale, fg);
-        atlas.push_text(draw, FontFace::DisplaySans, &artist.chars().take(54).collect::<String>(), info_x, ay + 48.0 * scale, 13.0 * scale, fg_muted);
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            &title.chars().take(42).collect::<String>(),
+            info_x,
+            ay + 22.0 * scale,
+            18.0 * scale,
+            fg,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            &artist.chars().take(54).collect::<String>(),
+            info_x,
+            ay + 48.0 * scale,
+            13.0 * scale,
+            fg_muted,
+        );
 
         // Timeline bar + tabular MM:SS readout
         let progress = if dur > 0.1 { (pos / dur) as f32 } else { 0.0 };
-        let track = with_alpha(palette.surface_container_highest.to_f32_array(), 0.85 * alpha);
-        draw.push_progress_bar(info_x, ay + 82.0 * scale, info_w, 6.0 * scale, progress, false, track, primary);
+        let track = with_alpha(
+            palette.surface_container_highest.to_f32_array(),
+            0.85 * alpha,
+        );
+        draw.push_progress_bar(
+            info_x,
+            ay + 82.0 * scale,
+            info_w,
+            6.0 * scale,
+            progress,
+            false,
+            track,
+            primary,
+        );
         let time_label = format!("{} / {}", format_mmss(pos), format_mmss(dur));
-        atlas.push_text(draw, FontFace::MonoTabular, &time_label, info_x, ay + 94.0 * scale, 11.0 * scale, fg_muted);
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &time_label,
+            info_x,
+            ay + 94.0 * scale,
+            11.0 * scale,
+            fg_muted,
+        );
 
         // Transport buttons (Prev / Play-Pause / Next)
         let btn_y = ay + 114.0 * scale;
         let btn_sz = 34.0 * scale;
         let buttons = [
             (VectorIcon::MediaPrev, DashboardAction::MediaPrevious),
-            (if playing { VectorIcon::MediaPause } else { VectorIcon::MediaPlay }, DashboardAction::MediaPlayPause),
+            (
+                if playing {
+                    VectorIcon::MediaPause
+                } else {
+                    VectorIcon::MediaPlay
+                },
+                DashboardAction::MediaPlayPause,
+            ),
             (VectorIcon::MediaNext, DashboardAction::MediaNext),
         ];
         for (i, (icon, act)) in buttons.into_iter().enumerate() {
@@ -960,7 +1280,17 @@ impl DashboardState {
         // Bottom Panel: Live WASAPI `rustfft` Cava Spectrum Visualizer + Synced Lyric Line
         let vis_y = ay + top_h + 12.0 * scale;
         let vis_h = (ah - top_h - 12.0 * scale).max(120.0 * scale);
-        draw.push_rounded_rect(ax, vis_y, aw, vis_h, 16.0 * scale, surf_low, 1.0, outline, 0.0);
+        draw.push_rounded_rect(
+            ax,
+            vis_y,
+            aw,
+            vis_h,
+            16.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
         atlas.push_text(
             draw,
             FontFace::MonoTabular,
@@ -1030,52 +1360,292 @@ impl DashboardState {
         let total_gib = data.telemetry.ram_total_bytes as f64 / 1_073_741_824.0;
 
         // Card 1: CPU Sparkline
-        draw.push_rounded_rect(ax, ay, col_w, card_h, 14.0 * scale, surf_hi, 1.0, outline, shadow);
-        atlas.push_text(draw, FontFace::DisplaySans, "CPU Utilization", ax + 14.0 * scale, ay + 10.0 * scale, 12.5 * scale, fg_muted);
-        atlas.push_text(draw, FontFace::MonoTabular, &format!("{:5.1}%", data.telemetry.cpu_percent), ax + col_w - 78.0 * scale, ay + 10.0 * scale, 14.0 * scale, fg);
-        draw.push_sparkline([ax + 14.0 * scale, ay + 34.0 * scale, col_w - 28.0 * scale, card_h - 46.0 * scale], &cpu_s, with_alpha(primary, 0.72), primary);
+        draw.push_rounded_rect(
+            ax,
+            ay,
+            col_w,
+            card_h,
+            14.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            shadow,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "CPU Utilization",
+            ax + 14.0 * scale,
+            ay + 10.0 * scale,
+            12.5 * scale,
+            fg_muted,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &format!("{:5.1}%", data.telemetry.cpu_percent),
+            ax + col_w - 78.0 * scale,
+            ay + 10.0 * scale,
+            14.0 * scale,
+            fg,
+        );
+        draw.push_sparkline(
+            [
+                ax + 14.0 * scale,
+                ay + 34.0 * scale,
+                col_w - 28.0 * scale,
+                card_h - 46.0 * scale,
+            ],
+            &cpu_s,
+            with_alpha(primary, 0.72),
+            primary,
+        );
 
         // Card 2: Memory Sparkline
         let c2_x = ax + col_w + gap;
-        draw.push_rounded_rect(c2_x, ay, col_w, card_h, 14.0 * scale, surf_hi, 1.0, outline, shadow);
-        atlas.push_text(draw, FontFace::DisplaySans, "Memory", c2_x + 14.0 * scale, ay + 10.0 * scale, 12.5 * scale, fg_muted);
-        atlas.push_text(draw, FontFace::MonoTabular, &format!("{used_gib:.1} / {total_gib:.1} GiB"), c2_x + col_w - 144.0 * scale, ay + 10.0 * scale, 13.0 * scale, fg);
-        draw.push_sparkline([c2_x + 14.0 * scale, ay + 34.0 * scale, col_w - 28.0 * scale, card_h - 46.0 * scale], &ram_s, with_alpha(secondary, 0.72), secondary);
+        draw.push_rounded_rect(
+            c2_x,
+            ay,
+            col_w,
+            card_h,
+            14.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            shadow,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Memory",
+            c2_x + 14.0 * scale,
+            ay + 10.0 * scale,
+            12.5 * scale,
+            fg_muted,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &format!("{used_gib:.1} / {total_gib:.1} GiB"),
+            c2_x + col_w - 144.0 * scale,
+            ay + 10.0 * scale,
+            13.0 * scale,
+            fg,
+        );
+        draw.push_sparkline(
+            [
+                c2_x + 14.0 * scale,
+                ay + 34.0 * scale,
+                col_w - 28.0 * scale,
+                card_h - 46.0 * scale,
+            ],
+            &ram_s,
+            with_alpha(secondary, 0.72),
+            secondary,
+        );
 
         // Card 3: Network Downlink Sparkline
         let r2_y = ay + card_h + gap;
-        draw.push_rounded_rect(ax, r2_y, col_w, card_h, 14.0 * scale, surf_low, 1.0, outline, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "Network Downlink", ax + 14.0 * scale, r2_y + 10.0 * scale, 12.5 * scale, fg_muted);
-        atlas.push_text(draw, FontFace::MonoTabular, &format_rate(data.telemetry.net_rx_bytes_per_sec), ax + col_w - 108.0 * scale, r2_y + 10.0 * scale, 13.0 * scale, fg);
-        draw.push_sparkline([ax + 14.0 * scale, r2_y + 34.0 * scale, col_w - 28.0 * scale, card_h - 46.0 * scale], &rx_s, with_alpha(tertiary, 0.75), tertiary);
+        draw.push_rounded_rect(
+            ax,
+            r2_y,
+            col_w,
+            card_h,
+            14.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Network Downlink",
+            ax + 14.0 * scale,
+            r2_y + 10.0 * scale,
+            12.5 * scale,
+            fg_muted,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &format_rate(data.telemetry.net_rx_bytes_per_sec),
+            ax + col_w - 108.0 * scale,
+            r2_y + 10.0 * scale,
+            13.0 * scale,
+            fg,
+        );
+        draw.push_sparkline(
+            [
+                ax + 14.0 * scale,
+                r2_y + 34.0 * scale,
+                col_w - 28.0 * scale,
+                card_h - 46.0 * scale,
+            ],
+            &rx_s,
+            with_alpha(tertiary, 0.75),
+            tertiary,
+        );
 
         // Card 4: Network Uplink Sparkline
-        draw.push_rounded_rect(c2_x, r2_y, col_w, card_h, 14.0 * scale, surf_low, 1.0, outline, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "Network Uplink", c2_x + 14.0 * scale, r2_y + 10.0 * scale, 12.5 * scale, fg_muted);
-        atlas.push_text(draw, FontFace::MonoTabular, &format_rate(data.telemetry.net_tx_bytes_per_sec), c2_x + col_w - 108.0 * scale, r2_y + 10.0 * scale, 13.0 * scale, fg);
-        draw.push_sparkline([c2_x + 14.0 * scale, r2_y + 34.0 * scale, col_w - 28.0 * scale, card_h - 46.0 * scale], &tx_s, with_alpha(palette.success.to_f32_array(), 0.75 * alpha), with_alpha(palette.success.to_f32_array(), alpha));
+        draw.push_rounded_rect(
+            c2_x,
+            r2_y,
+            col_w,
+            card_h,
+            14.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Network Uplink",
+            c2_x + 14.0 * scale,
+            r2_y + 10.0 * scale,
+            12.5 * scale,
+            fg_muted,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &format_rate(data.telemetry.net_tx_bytes_per_sec),
+            c2_x + col_w - 108.0 * scale,
+            r2_y + 10.0 * scale,
+            13.0 * scale,
+            fg,
+        );
+        draw.push_sparkline(
+            [
+                c2_x + 14.0 * scale,
+                r2_y + 34.0 * scale,
+                col_w - 28.0 * scale,
+                card_h - 46.0 * scale,
+            ],
+            &tx_s,
+            with_alpha(palette.success.to_f32_array(), 0.75 * alpha),
+            with_alpha(palette.success.to_f32_array(), alpha),
+        );
 
         // Card 5: Storage & GPU Governor Card
         let r3_y = r2_y + card_h + gap;
-        let track = with_alpha(palette.surface_container_highest.to_f32_array(), 0.85 * alpha);
-        draw.push_rounded_rect(ax, r3_y, col_w, card_h, 14.0 * scale, surf_low, 1.0, outline, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "System Drive (C:)", ax + 14.0 * scale, r3_y + 12.0 * scale, 12.5 * scale, fg_muted);
-        atlas.push_text(draw, FontFace::MonoTabular, &format!("{:.1}% used", data.telemetry.disk_used_percent), ax + col_w - 92.0 * scale, r3_y + 12.0 * scale, 12.5 * scale, fg);
-        draw.push_progress_bar(ax + 14.0 * scale, r3_y + 42.0 * scale, col_w - 28.0 * scale, 10.0 * scale, data.telemetry.disk_used_percent / 100.0, false, track, tertiary);
-        atlas.push_text(draw, FontFace::DisplaySans, &format!("GPU: {} ({:?})", data.gpu_adapter_name.chars().take(28).collect::<String>(), data.gpu_mode), ax + 14.0 * scale, r3_y + 66.0 * scale, 11.5 * scale, primary);
+        let track = with_alpha(
+            palette.surface_container_highest.to_f32_array(),
+            0.85 * alpha,
+        );
+        draw.push_rounded_rect(
+            ax,
+            r3_y,
+            col_w,
+            card_h,
+            14.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "System Drive (C:)",
+            ax + 14.0 * scale,
+            r3_y + 12.0 * scale,
+            12.5 * scale,
+            fg_muted,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &format!("{:.1}% used", data.telemetry.disk_used_percent),
+            ax + col_w - 92.0 * scale,
+            r3_y + 12.0 * scale,
+            12.5 * scale,
+            fg,
+        );
+        draw.push_progress_bar(
+            ax + 14.0 * scale,
+            r3_y + 42.0 * scale,
+            col_w - 28.0 * scale,
+            10.0 * scale,
+            data.telemetry.disk_used_percent / 100.0,
+            false,
+            track,
+            tertiary,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            &format!(
+                "GPU: {} ({:?})",
+                data.gpu_adapter_name.chars().take(28).collect::<String>(),
+                data.gpu_mode
+            ),
+            ax + 14.0 * scale,
+            r3_y + 66.0 * scale,
+            11.5 * scale,
+            primary,
+        );
 
         // Card 6: Battery Tank
-        draw.push_rounded_rect(c2_x, r3_y, col_w, card_h, 14.0 * scale, surf_low, 1.0, outline, 0.0);
+        draw.push_rounded_rect(
+            c2_x,
+            r3_y,
+            col_w,
+            card_h,
+            14.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
         let (pwr_title, pwr_val) = match data.power_source {
             PowerSource::Ac => ("AC Mains Power (Full Performance)".to_string(), 1.0_f32),
-            PowerSource::DcBattery { percent, windows_battery_saver } => (
-                format!("DC Battery {}%{}", percent, if windows_battery_saver { " [Saver]" } else { "" }),
+            PowerSource::DcBattery {
+                percent,
+                windows_battery_saver,
+            } => (
+                format!(
+                    "DC Battery {}%{}",
+                    percent,
+                    if windows_battery_saver {
+                        " [Saver]"
+                    } else {
+                        ""
+                    }
+                ),
                 f32::from(percent) / 100.0,
             ),
         };
-        atlas.push_text(draw, FontFace::DisplaySans, "Power & Battery Tank", c2_x + 14.0 * scale, r3_y + 12.0 * scale, 12.5 * scale, fg_muted);
-        atlas.push_text(draw, FontFace::MonoTabular, &pwr_title, c2_x + 14.0 * scale, r3_y + 36.0 * scale, 12.0 * scale, fg);
-        draw.push_progress_bar(c2_x + 14.0 * scale, r3_y + 62.0 * scale, col_w - 28.0 * scale, 14.0 * scale, pwr_val, false, track, with_alpha(palette.success.to_f32_array(), alpha));
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Power & Battery Tank",
+            c2_x + 14.0 * scale,
+            r3_y + 12.0 * scale,
+            12.5 * scale,
+            fg_muted,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &pwr_title,
+            c2_x + 14.0 * scale,
+            r3_y + 36.0 * scale,
+            12.0 * scale,
+            fg,
+        );
+        draw.push_progress_bar(
+            c2_x + 14.0 * scale,
+            r3_y + 62.0 * scale,
+            col_w - 28.0 * scale,
+            14.0 * scale,
+            pwr_val,
+            false,
+            track,
+            with_alpha(palette.success.to_f32_array(), alpha),
+        );
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1099,23 +1669,82 @@ impl DashboardState {
     ) {
         let [ax, ay, aw, ah] = area;
         let top_h = 112.0 * scale;
-        draw.push_rounded_rect(ax, ay, aw, top_h, 16.0 * scale, surf_hi, 1.0, outline, shadow);
-        let temp_now = WeatherForecastSnapshot::format_temp(data.weather.temp_c, config.use_celsius);
-        atlas.push_text(draw, FontFace::MonoTabular, &temp_now, ax + 22.0 * scale, ay + 18.0 * scale, 36.0 * scale, fg);
-        atlas.push_text(draw, FontFace::DisplaySans, &format!("{}  —  {}", data.weather.city, data.weather.condition_label), ax + 148.0 * scale, ay + 24.0 * scale, 16.0 * scale, fg);
+        draw.push_rounded_rect(
+            ax,
+            ay,
+            aw,
+            top_h,
+            16.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            shadow,
+        );
+        let temp_now =
+            WeatherForecastSnapshot::format_temp(data.weather.temp_c, config.use_celsius);
         atlas.push_text(
             draw,
             FontFace::MonoTabular,
-            &format!("Humidity {}%  |  Wind {:.1} km/h  |  {}", data.weather.humidity_percent, data.weather.wind_kmh, if data.weather.is_live { "LIVE" } else { "CACHED" }),
+            &temp_now,
+            ax + 22.0 * scale,
+            ay + 18.0 * scale,
+            36.0 * scale,
+            fg,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            &format!("{}  —  {}", data.weather.city, data.weather.condition_label),
+            ax + 148.0 * scale,
+            ay + 24.0 * scale,
+            16.0 * scale,
+            fg,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &format!(
+                "Humidity {}%  |  Wind {:.1} km/h  |  {}",
+                data.weather.humidity_percent,
+                data.weather.wind_kmh,
+                if data.weather.is_live {
+                    "LIVE"
+                } else {
+                    "CACHED"
+                }
+            ),
             ax + 148.0 * scale,
             ay + 54.0 * scale,
             12.0 * scale,
             fg_muted,
         );
 
-        let refresh_rect = [ax + aw - 104.0 * scale, ay + 24.0 * scale, 86.0 * scale, 30.0 * scale];
-        draw.push_rounded_rect(refresh_rect[0], refresh_rect[1], refresh_rect[2], refresh_rect[3], 10.0 * scale, surf_low, 1.0, primary, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "Refresh", refresh_rect[0] + 18.0 * scale, refresh_rect[1] + 8.0 * scale, 12.0 * scale, primary);
+        let refresh_rect = [
+            ax + aw - 104.0 * scale,
+            ay + 24.0 * scale,
+            86.0 * scale,
+            30.0 * scale,
+        ];
+        draw.push_rounded_rect(
+            refresh_rect[0],
+            refresh_rect[1],
+            refresh_rect[2],
+            refresh_rect[3],
+            10.0 * scale,
+            surf_low,
+            1.0,
+            primary,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Refresh",
+            refresh_rect[0] + 18.0 * scale,
+            refresh_rect[1] + 8.0 * scale,
+            12.0 * scale,
+            primary,
+        );
         self.click_regions.push(ClickRegion {
             rect: refresh_rect,
             action: DashboardAction::RefreshWeather,
@@ -1124,32 +1753,99 @@ impl DashboardState {
         // Hourly strip
         let hr_y = ay + top_h + 12.0 * scale;
         let hr_h = 104.0 * scale;
-        draw.push_rounded_rect(ax, hr_y, aw, hr_h, 16.0 * scale, surf_low, 1.0, outline, 0.0);
+        draw.push_rounded_rect(
+            ax,
+            hr_y,
+            aw,
+            hr_h,
+            16.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
         let n_hr = data.weather.hourly.len().clamp(1, 8);
         let slot_w = (aw - 24.0 * scale) / n_hr as f32;
         for (i, slot) in data.weather.hourly.iter().take(8).enumerate() {
             let sx = ax + 12.0 * scale + i as f32 * slot_w;
-            atlas.push_text(draw, FontFace::MonoTabular, &slot.hour_label, sx + 10.0 * scale, hr_y + 14.0 * scale, 11.5 * scale, fg_muted);
-            atlas.push_icon(draw, VectorIcon::WeatherCloud, sx + 14.0 * scale, hr_y + 38.0 * scale, 18.0 * scale, secondary);
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &slot.hour_label,
+                sx + 10.0 * scale,
+                hr_y + 14.0 * scale,
+                11.5 * scale,
+                fg_muted,
+            );
+            atlas.push_icon(
+                draw,
+                VectorIcon::WeatherCloud,
+                sx + 14.0 * scale,
+                hr_y + 38.0 * scale,
+                18.0 * scale,
+                secondary,
+            );
             let ts = WeatherForecastSnapshot::format_temp(slot.temp_c, config.use_celsius);
-            atlas.push_text(draw, FontFace::MonoTabular, &ts, sx + 10.0 * scale, hr_y + 68.0 * scale, 13.0 * scale, fg);
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &ts,
+                sx + 10.0 * scale,
+                hr_y + 68.0 * scale,
+                13.0 * scale,
+                fg,
+            );
         }
 
         // Daily 7-day forecast range bars
         let d_y = hr_y + hr_h + 12.0 * scale;
         let d_h = (ah - (d_y - ay)).max(110.0 * scale);
         draw.push_rounded_rect(ax, d_y, aw, d_h, 16.0 * scale, surf_low, 1.0, outline, 0.0);
-        let row_h = ((d_h - 20.0 * scale) / data.weather.daily.len().clamp(1, 7) as f32).min(28.0 * scale);
+        let row_h =
+            ((d_h - 20.0 * scale) / data.weather.daily.len().clamp(1, 7) as f32).min(28.0 * scale);
         for (i, day) in data.weather.daily.iter().take(7).enumerate() {
             let ry = d_y + 10.0 * scale + i as f32 * row_h;
-            atlas.push_text(draw, FontFace::DisplaySans, &day.day_label, ax + 18.0 * scale, ry + 4.0 * scale, 12.0 * scale, fg);
+            atlas.push_text(
+                draw,
+                FontFace::DisplaySans,
+                &day.day_label,
+                ax + 18.0 * scale,
+                ry + 4.0 * scale,
+                12.0 * scale,
+                fg,
+            );
             let lo = WeatherForecastSnapshot::format_temp(day.min_c, config.use_celsius);
             let hi = WeatherForecastSnapshot::format_temp(day.max_c, config.use_celsius);
-            atlas.push_text(draw, FontFace::MonoTabular, &lo, ax + 130.0 * scale, ry + 4.0 * scale, 11.5 * scale, fg_muted);
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &lo,
+                ax + 130.0 * scale,
+                ry + 4.0 * scale,
+                11.5 * scale,
+                fg_muted,
+            );
             let bar_x = ax + 186.0 * scale;
             let bar_w = (aw - 270.0 * scale).max(60.0);
-            draw.push_progress_bar(bar_x, ry + 8.0 * scale, bar_w, 6.0 * scale, ((day.max_c + 10.0) / 55.0).clamp(0.1, 1.0), false, surf_hi, primary);
-            atlas.push_text(draw, FontFace::MonoTabular, &hi, ax + aw - 68.0 * scale, ry + 4.0 * scale, 11.5 * scale, fg);
+            draw.push_progress_bar(
+                bar_x,
+                ry + 8.0 * scale,
+                bar_w,
+                6.0 * scale,
+                ((day.max_c + 10.0) / 55.0).clamp(0.1, 1.0),
+                false,
+                surf_hi,
+                primary,
+            );
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &hi,
+                ax + aw - 68.0 * scale,
+                ry + 4.0 * scale,
+                11.5 * scale,
+                fg,
+            );
         }
     }
 
@@ -1176,25 +1872,108 @@ impl DashboardState {
         let gap = 12.0 * scale;
 
         // Left Note List Rail
-        draw.push_rounded_rect(ax, ay, rail_w, ah, 16.0 * scale, surf_low, 1.0, outline, 0.0);
-        let new_btn = [ax + 10.0 * scale, ay + 10.0 * scale, (rail_w - 26.0 * scale) * 0.62, 30.0 * scale];
-        let del_btn = [new_btn[0] + new_btn[2] + 6.0 * scale, ay + 10.0 * scale, (rail_w - 26.0 * scale) * 0.38, 30.0 * scale];
-        draw.push_rounded_rect(new_btn[0], new_btn[1], new_btn[2], new_btn[3], 10.0 * scale, with_alpha(palette.primary_container.to_f32_array(), alpha), 0.0, [0.0; 4], 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "+ New Note", new_btn[0] + 12.0 * scale, new_btn[1] + 8.0 * scale, 11.5 * scale, with_alpha(palette.on_primary_container.to_f32_array(), alpha));
-        self.click_regions.push(ClickRegion { rect: new_btn, action: DashboardAction::NoteCreate });
+        draw.push_rounded_rect(
+            ax,
+            ay,
+            rail_w,
+            ah,
+            16.0 * scale,
+            surf_low,
+            1.0,
+            outline,
+            0.0,
+        );
+        let new_btn = [
+            ax + 10.0 * scale,
+            ay + 10.0 * scale,
+            (rail_w - 26.0 * scale) * 0.62,
+            30.0 * scale,
+        ];
+        let del_btn = [
+            new_btn[0] + new_btn[2] + 6.0 * scale,
+            ay + 10.0 * scale,
+            (rail_w - 26.0 * scale) * 0.38,
+            30.0 * scale,
+        ];
+        draw.push_rounded_rect(
+            new_btn[0],
+            new_btn[1],
+            new_btn[2],
+            new_btn[3],
+            10.0 * scale,
+            with_alpha(palette.primary_container.to_f32_array(), alpha),
+            0.0,
+            [0.0; 4],
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "+ New Note",
+            new_btn[0] + 12.0 * scale,
+            new_btn[1] + 8.0 * scale,
+            11.5 * scale,
+            with_alpha(palette.on_primary_container.to_f32_array(), alpha),
+        );
+        self.click_regions.push(ClickRegion {
+            rect: new_btn,
+            action: DashboardAction::NoteCreate,
+        });
 
-        draw.push_rounded_rect(del_btn[0], del_btn[1], del_btn[2], del_btn[3], 10.0 * scale, surf_hi, 1.0, outline, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "Del", del_btn[0] + 16.0 * scale, del_btn[1] + 8.0 * scale, 11.5 * scale, fg_muted);
-        self.click_regions.push(ClickRegion { rect: del_btn, action: DashboardAction::NoteDeleteActive });
+        draw.push_rounded_rect(
+            del_btn[0],
+            del_btn[1],
+            del_btn[2],
+            del_btn[3],
+            10.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Del",
+            del_btn[0] + 16.0 * scale,
+            del_btn[1] + 8.0 * scale,
+            11.5 * scale,
+            fg_muted,
+        );
+        self.click_regions.push(ClickRegion {
+            rect: del_btn,
+            action: DashboardAction::NoteDeleteActive,
+        });
 
         for (i, note) in data.notes.iter().take(9).enumerate() {
             let ny = ay + 50.0 * scale + i as f32 * 38.0 * scale;
             let rect = [ax + 10.0 * scale, ny, rail_w - 20.0 * scale, 32.0 * scale];
             let active = i == data.active_note_index;
-            draw.push_rounded_rect(rect[0], rect[1], rect[2], rect[3], 10.0 * scale, if active { surf_hi } else { [0.0; 4] }, if active { 1.0 } else { 0.0 }, primary, 0.0);
+            draw.push_rounded_rect(
+                rect[0],
+                rect[1],
+                rect[2],
+                rect[3],
+                10.0 * scale,
+                if active { surf_hi } else { [0.0; 4] },
+                if active { 1.0 } else { 0.0 },
+                primary,
+                0.0,
+            );
             let title: String = note.title.chars().take(22).collect();
-            atlas.push_text(draw, FontFace::DisplaySans, &title, rect[0] + 10.0 * scale, rect[1] + 9.0 * scale, 12.0 * scale, if active { fg } else { fg_muted });
-            self.click_regions.push(ClickRegion { rect, action: DashboardAction::NoteSelect(i) });
+            atlas.push_text(
+                draw,
+                FontFace::DisplaySans,
+                &title,
+                rect[0] + 10.0 * scale,
+                rect[1] + 9.0 * scale,
+                12.0 * scale,
+                if active { fg } else { fg_muted },
+            );
+            self.click_regions.push(ClickRegion {
+                rect,
+                action: DashboardAction::NoteSelect(i),
+            });
         }
 
         // Right Markdown Scratchpad Editor
@@ -1202,14 +1981,48 @@ impl DashboardState {
         let ew = aw - rail_w - gap;
         draw.push_rounded_rect(ex, ay, ew, ah, 16.0 * scale, surf_hi, 1.0, outline, shadow);
         if let Some(note) = data.notes.get(data.active_note_index) {
-            atlas.push_text(draw, FontFace::DisplaySans, &note.title, ex + 18.0 * scale, ay + 14.0 * scale, 15.0 * scale, primary);
-            draw.push_rounded_rect(ex + 16.0 * scale, ay + 40.0 * scale, ew - 32.0 * scale, 1.0, 0.0, outline, 0.0, [0.0; 4], 0.0);
+            atlas.push_text(
+                draw,
+                FontFace::DisplaySans,
+                &note.title,
+                ex + 18.0 * scale,
+                ay + 14.0 * scale,
+                15.0 * scale,
+                primary,
+            );
+            draw.push_rounded_rect(
+                ex + 16.0 * scale,
+                ay + 40.0 * scale,
+                ew - 32.0 * scale,
+                1.0,
+                0.0,
+                outline,
+                0.0,
+                [0.0; 4],
+                0.0,
+            );
             let line_h = 20.0 * scale;
             let max_lines = ((ah - 64.0 * scale) / line_h) as usize;
             for (li, line) in note.body.lines().take(max_lines).enumerate() {
-                atlas.push_text(draw, FontFace::MonoTabular, &line.chars().take(64).collect::<String>(), ex + 18.0 * scale, ay + 50.0 * scale + li as f32 * line_h, 12.5 * scale, fg);
+                atlas.push_text(
+                    draw,
+                    FontFace::MonoTabular,
+                    &line.chars().take(64).collect::<String>(),
+                    ex + 18.0 * scale,
+                    ay + 50.0 * scale + li as f32 * line_h,
+                    12.5 * scale,
+                    fg,
+                );
             }
-            atlas.push_text(draw, FontFace::DisplaySans, "Type directly to edit — auto-saved to notes.json", ex + 18.0 * scale, ay + ah - 22.0 * scale, 10.5 * scale, fg_muted);
+            atlas.push_text(
+                draw,
+                FontFace::DisplaySans,
+                "Type directly to edit — auto-saved to notes.json",
+                ex + 18.0 * scale,
+                ay + ah - 22.0 * scale,
+                10.5 * scale,
+                fg_muted,
+            );
         }
     }
 
@@ -1235,14 +2048,43 @@ impl DashboardState {
         // Search bar + category chips
         let bar_h = 36.0 * scale;
         let search_w = aw * 0.46;
-        draw.push_rounded_rect(ax, ay, search_w, bar_h, 12.0 * scale, surf_low, 1.0, primary, 0.0);
-        atlas.push_icon(draw, VectorIcon::Search, ax + 10.0 * scale, ay + 9.0 * scale, 16.0 * scale, primary);
+        draw.push_rounded_rect(
+            ax,
+            ay,
+            search_w,
+            bar_h,
+            12.0 * scale,
+            surf_low,
+            1.0,
+            primary,
+            0.0,
+        );
+        atlas.push_icon(
+            draw,
+            VectorIcon::Search,
+            ax + 10.0 * scale,
+            ay + 9.0 * scale,
+            16.0 * scale,
+            primary,
+        );
         let q_text = if self.wallhaven_query.is_empty() {
             "Type Wallhaven query + Enter..."
         } else {
             self.wallhaven_query.as_str()
         };
-        atlas.push_text(draw, FontFace::DisplaySans, q_text, ax + 34.0 * scale, ay + 11.0 * scale, 12.5 * scale, if self.wallhaven_query.is_empty() { fg_muted } else { fg });
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            q_text,
+            ax + 34.0 * scale,
+            ay + 11.0 * scale,
+            12.5 * scale,
+            if self.wallhaven_query.is_empty() {
+                fg_muted
+            } else {
+                fg
+            },
+        );
 
         let cats = [
             WallhavenCategoryFilter::All,
@@ -1255,8 +2097,34 @@ impl DashboardState {
             let cw = 76.0 * scale;
             let rect = [cx, ay + 2.0 * scale, cw, bar_h - 4.0 * scale];
             let active = cat == self.wallhaven_category;
-            draw.push_rounded_rect(rect[0], rect[1], rect[2], rect[3], 10.0 * scale, if active { with_alpha(palette.primary_container.to_f32_array(), alpha) } else { surf_low }, 1.0, if active { primary } else { outline }, 0.0);
-            atlas.push_text(draw, FontFace::DisplaySans, cat.label(), rect[0] + 12.0 * scale, rect[1] + 9.0 * scale, 11.5 * scale, if active { with_alpha(palette.on_primary_container.to_f32_array(), alpha) } else { fg_muted });
+            draw.push_rounded_rect(
+                rect[0],
+                rect[1],
+                rect[2],
+                rect[3],
+                10.0 * scale,
+                if active {
+                    with_alpha(palette.primary_container.to_f32_array(), alpha)
+                } else {
+                    surf_low
+                },
+                1.0,
+                if active { primary } else { outline },
+                0.0,
+            );
+            atlas.push_text(
+                draw,
+                FontFace::DisplaySans,
+                cat.label(),
+                rect[0] + 12.0 * scale,
+                rect[1] + 9.0 * scale,
+                11.5 * scale,
+                if active {
+                    with_alpha(palette.on_primary_container.to_f32_array(), alpha)
+                } else {
+                    fg_muted
+                },
+            );
             self.wh_chip_rects.push((cat, rect));
             cx += cw + 6.0 * scale;
         }
@@ -1276,7 +2144,17 @@ impl DashboardState {
             let x = ax + c as f32 * (card_w + gap);
             let y = grid_y + r as f32 * (card_h + gap);
             let rect = [x, y, card_w, card_h];
-            draw.push_rounded_rect(x, y, card_w, card_h, 14.0 * scale, surf_hi, 1.0, outline, shadow * 0.5);
+            draw.push_rounded_rect(
+                x,
+                y,
+                card_w,
+                card_h,
+                14.0 * scale,
+                surf_hi,
+                1.0,
+                outline,
+                shadow * 0.5,
+            );
 
             // Dominant color swatch preview strip
             let sw_h = (card_h * 0.50).max(36.0 * scale);
@@ -1286,11 +2164,44 @@ impl DashboardState {
                 let rgba = Rgba8::from_hex(hex)
                     .map(|c| with_alpha(c.to_f32_array(), alpha))
                     .unwrap_or(surf_low);
-                draw.push_rounded_rect(x + 8.0 * scale + si as f32 * sw_w, y + 8.0 * scale, (sw_w - 2.0).max(4.0), sw_h, 6.0 * scale, rgba, 0.0, [0.0; 4], 0.0);
+                draw.push_rounded_rect(
+                    x + 8.0 * scale + si as f32 * sw_w,
+                    y + 8.0 * scale,
+                    (sw_w - 2.0).max(4.0),
+                    sw_h,
+                    6.0 * scale,
+                    rgba,
+                    0.0,
+                    [0.0; 4],
+                    0.0,
+                );
             }
-            atlas.push_text(draw, FontFace::MonoTabular, &entry.resolution, x + 10.0 * scale, y + sw_h + 16.0 * scale, 11.5 * scale, fg);
-            atlas.push_text(draw, FontFace::MonoTabular, &format!("#{}  |  {}★", entry.id, entry.favorites), x + 10.0 * scale, y + sw_h + 34.0 * scale, 10.0 * scale, fg_muted);
-            atlas.push_icon(draw, VectorIcon::Download, x + card_w - 24.0 * scale, y + card_h - 24.0 * scale, 14.0 * scale, primary);
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &entry.resolution,
+                x + 10.0 * scale,
+                y + sw_h + 16.0 * scale,
+                11.5 * scale,
+                fg,
+            );
+            atlas.push_text(
+                draw,
+                FontFace::MonoTabular,
+                &format!("#{}  |  {}★", entry.id, entry.favorites),
+                x + 10.0 * scale,
+                y + sw_h + 34.0 * scale,
+                10.0 * scale,
+                fg_muted,
+            );
+            atlas.push_icon(
+                draw,
+                VectorIcon::Download,
+                x + card_w - 24.0 * scale,
+                y + card_h - 24.0 * scale,
+                14.0 * scale,
+                primary,
+            );
             self.click_regions.push(ClickRegion {
                 rect,
                 action: DashboardAction::WallhavenDownloadApply(idx),
@@ -1336,21 +2247,86 @@ impl DashboardState {
             },
         );
 
-        let clear_rect = [ax + aw - 156.0 * scale, ay, 72.0 * scale, tool_h - 4.0 * scale];
-        let restart_rect = [ax + aw - 78.0 * scale, ay, 78.0 * scale, tool_h - 4.0 * scale];
-        draw.push_rounded_rect(clear_rect[0], clear_rect[1], clear_rect[2], clear_rect[3], 8.0 * scale, surf_hi, 1.0, outline, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "Clear", clear_rect[0] + 18.0 * scale, clear_rect[1] + 7.0 * scale, 11.0 * scale, fg);
-        self.click_regions.push(ClickRegion { rect: clear_rect, action: DashboardAction::TerminalClear });
+        let clear_rect = [
+            ax + aw - 156.0 * scale,
+            ay,
+            72.0 * scale,
+            tool_h - 4.0 * scale,
+        ];
+        let restart_rect = [
+            ax + aw - 78.0 * scale,
+            ay,
+            78.0 * scale,
+            tool_h - 4.0 * scale,
+        ];
+        draw.push_rounded_rect(
+            clear_rect[0],
+            clear_rect[1],
+            clear_rect[2],
+            clear_rect[3],
+            8.0 * scale,
+            surf_hi,
+            1.0,
+            outline,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Clear",
+            clear_rect[0] + 18.0 * scale,
+            clear_rect[1] + 7.0 * scale,
+            11.0 * scale,
+            fg,
+        );
+        self.click_regions.push(ClickRegion {
+            rect: clear_rect,
+            action: DashboardAction::TerminalClear,
+        });
 
-        draw.push_rounded_rect(restart_rect[0], restart_rect[1], restart_rect[2], restart_rect[3], 8.0 * scale, surf_hi, 1.0, primary, 0.0);
-        atlas.push_text(draw, FontFace::DisplaySans, "Restart", restart_rect[0] + 14.0 * scale, restart_rect[1] + 7.0 * scale, 11.0 * scale, primary);
-        self.click_regions.push(ClickRegion { rect: restart_rect, action: DashboardAction::TerminalRestart });
+        draw.push_rounded_rect(
+            restart_rect[0],
+            restart_rect[1],
+            restart_rect[2],
+            restart_rect[3],
+            8.0 * scale,
+            surf_hi,
+            1.0,
+            primary,
+            0.0,
+        );
+        atlas.push_text(
+            draw,
+            FontFace::DisplaySans,
+            "Restart",
+            restart_rect[0] + 14.0 * scale,
+            restart_rect[1] + 7.0 * scale,
+            11.0 * scale,
+            primary,
+        );
+        self.click_regions.push(ClickRegion {
+            rect: restart_rect,
+            action: DashboardAction::TerminalRestart,
+        });
 
         // Terminal ANSI viewport
         let term_y = ay + tool_h + 6.0 * scale;
         let term_h = (ah - tool_h - 46.0 * scale).max(120.0 * scale);
-        let term_bg = with_alpha(palette.surface_container_lowest.to_f32_array(), 0.96 * alpha);
-        draw.push_rounded_rect(ax, term_y, aw, term_h, 14.0 * scale, term_bg, 1.0, outline, 0.0);
+        let term_bg = with_alpha(
+            palette.surface_container_lowest.to_f32_array(),
+            0.96 * alpha,
+        );
+        draw.push_rounded_rect(
+            ax,
+            term_y,
+            aw,
+            term_h,
+            14.0 * scale,
+            term_bg,
+            1.0,
+            outline,
+            0.0,
+        );
 
         let line_h = 17.5 * scale;
         let max_rows = ((term_h - 16.0 * scale) / line_h) as usize;
@@ -1363,7 +2339,15 @@ impl DashboardState {
                     .and_then(|idx| palette.terminal.get(usize::from(idx)))
                     .map(|c| with_alpha(c.to_f32_array(), alpha))
                     .unwrap_or(fg);
-                let adv = atlas.push_text(draw, FontFace::MonoTabular, span_text, pen_x, ry, 12.0 * scale, col);
+                let adv = atlas.push_text(
+                    draw,
+                    FontFace::MonoTabular,
+                    span_text,
+                    pen_x,
+                    ry,
+                    12.0 * scale,
+                    col,
+                );
                 pen_x += adv;
                 if pen_x > ax + aw - 16.0 * scale {
                     break;
@@ -1373,14 +2357,37 @@ impl DashboardState {
 
         // Prompt command input bar
         let in_y = term_y + term_h + 8.0 * scale;
-        draw.push_rounded_rect(ax, in_y, aw, 32.0 * scale, 10.0 * scale, surf_low, 1.0, primary, 0.0);
+        draw.push_rounded_rect(
+            ax,
+            in_y,
+            aw,
+            32.0 * scale,
+            10.0 * scale,
+            surf_low,
+            1.0,
+            primary,
+            0.0,
+        );
         let prompt = format!("> {}_", self.terminal_input_line);
-        atlas.push_text(draw, FontFace::MonoTabular, &prompt, ax + 12.0 * scale, in_y + 9.0 * scale, 12.5 * scale, fg);
+        atlas.push_text(
+            draw,
+            FontFace::MonoTabular,
+            &prompt,
+            ax + 12.0 * scale,
+            in_y + 9.0 * scale,
+            12.5 * scale,
+            fg,
+        );
     }
 }
 
 fn rect_contains(rect: [f32; 4], px: f32, py: f32) -> bool {
-    rect[2] > 0.0 && rect[3] > 0.0 && px >= rect[0] && px <= rect[0] + rect[2] && py >= rect[1] && py <= rect[1] + rect[3]
+    rect[2] > 0.0
+        && rect[3] > 0.0
+        && px >= rect[0]
+        && px <= rect[0] + rect[2]
+        && py >= rect[1]
+        && py <= rect[1] + rect[3]
 }
 
 fn with_alpha(mut rgba: [f32; 4], alpha: f32) -> [f32; 4] {
@@ -1503,7 +2510,10 @@ mod tests {
             }
             let mut draw = UiDrawList::with_capacity(128);
             dash.emit_draw_primitives(&mut draw, &mut atlas, &palette, &budget, &cfg, &ctx, 1.0);
-            assert!(draw.len() > 10, "Dashboard tab {tab:?} emitted too few primitives");
+            assert!(
+                draw.len() > 10,
+                "Dashboard tab {tab:?} emitted too few primitives"
+            );
         }
     }
 }

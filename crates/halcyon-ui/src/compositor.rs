@@ -12,21 +12,25 @@ use halcyon_config::{HalcyonConfig, ScreenEdge, WindowLayoutMode};
 use halcyon_gpu::RenderBudget;
 use halcyon_theme::HalcyonPalette;
 
+use crate::area_picker::AreaPickerState;
 use crate::bar::{BarState, BarTelemetryContext};
 use crate::dashboard::{DashboardDataContext, DashboardState};
+use crate::desktop_layer::{DesktopLayerData, DesktopLayerState};
 use crate::dock::DockState;
 use crate::glyph_atlas::{GlyphAtlas, ATLAS_DIM};
 use crate::hit_test::{HitRect, LiquidHitScene};
 use crate::launcher::LauncherState;
+use crate::lock_screen::{LockScreenDataContext, LockScreenState};
 use crate::osd::OsdState;
 use crate::overview::{OverviewState, OverviewWindowItem};
 use crate::primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
+use crate::shimeji::ShimejiArenaState;
 use crate::sidebar::{SidebarDataContext, SidebarState};
 use crate::sprite_atlas::{SpriteAtlas, SPRITE_ATLAS_DIM};
 use crate::utilities::{UtilitiesDataContext, UtilitiesState};
 use crate::{
-    LiquidFrameUniforms, LiquidRectUniform, KAWASE_BLUR_WGSL, LIQUID_FRAME_WGSL,
-    UI_PRIMITIVES_WGSL,
+    LiquidFrameUniforms, LiquidRectUniform, BADAPPLE_MASK_WGSL, KAWASE_BLUR_WGSL,
+    LIQUID_FRAME_WGSL, UI_PRIMITIVES_WGSL,
 };
 
 /// Typed errors emitted by `ShellCompositor` (large `wgpu` error types boxed for lean `Result`s).
@@ -53,6 +57,18 @@ struct KawaseUniforms {
     _pad: f32,
 }
 
+#[repr(C)]
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct BadAppleUniforms {
+    video_ratio: f32,
+    screen_ratio: f32,
+    opacity: f32,
+    invert_mask: f32,
+}
+
+const BAD_APPLE_MASK_W: u32 = 160;
+const BAD_APPLE_MASK_H: u32 = 120;
+
 /// Pure-CPU assembled frame snapshot ready for GPU submission and `WM_NCHITTEST` synchronization.
 #[derive(Debug, Clone)]
 pub struct AssembledShellFrame {
@@ -74,13 +90,24 @@ pub struct Wave4OverlaysFrame<'a> {
     pub active_layout: WindowLayoutMode,
 }
 
-/// Optional Wave 3 & Wave 4 morphing drawer & OSD surfaces layered over the Bar and Dock.
+/// Wave 5 surfaces (Desktop Immersion Layer, Shimeji Cat, Area Picker / OCR / Color Picker, and 3-Column Lock Screen).
+pub struct Wave5DesktopAndLockFrame<'a> {
+    pub desktop: &'a DesktopLayerState,
+    pub desktop_data: &'a DesktopLayerData<'a>,
+    pub shimeji: &'a ShimejiArenaState,
+    pub area_picker: &'a AreaPickerState,
+    pub lock_screen: &'a mut LockScreenState,
+    pub lock_data: &'a LockScreenDataContext<'a>,
+}
+
+/// Optional Wave 3, Wave 4, and Wave 5 morphing drawer, desktop, capture, and lock surfaces.
 pub struct ShellDrawersFrame<'a> {
     pub launcher: &'a LauncherState,
     pub dashboard: &'a mut DashboardState,
     pub dashboard_data: &'a DashboardDataContext<'a>,
     pub osd: &'a OsdState,
     pub wave4: Option<Wave4OverlaysFrame<'a>>,
+    pub wave5: Option<Wave5DesktopAndLockFrame<'a>>,
 }
 
 /// Pure-CPU deterministic builder uniting Config, Palette, RenderBudget, Bar, and Dock into
@@ -99,17 +126,7 @@ pub fn build_shell_frame(
     telemetry: &BarTelemetryContext,
 ) -> AssembledShellFrame {
     build_shell_frame_inner(
-        screen_w,
-        screen_h,
-        dpi_scale,
-        config,
-        palette,
-        budget,
-        bar,
-        dock,
-        None,
-        atlas,
-        telemetry,
+        screen_w, screen_h, dpi_scale, config, palette, budget, bar, dock, None, atlas, telemetry,
     )
 }
 
@@ -180,24 +197,46 @@ fn build_shell_frame_inner(
         }
     }
 
-    let mut hit_rects: Vec<HitRect> = Vec::with_capacity(12);
-    bar.collect_liquid_rects(config.appearance.islands_mode, &mut hit_rects);
-    dock.collect_liquid_rect(&config.dock, &mut hit_rects);
-    if let Some(d) = drawers.as_ref() {
-        d.dashboard.collect_liquid_rect(dpi_scale, &mut hit_rects);
-        d.launcher.collect_liquid_rect(dpi_scale, &mut hit_rects);
-        if let Some(w4) = d.wave4.as_ref() {
-            w4.overview.collect_liquid_rect(dpi_scale, &mut hit_rects);
-            w4.sidebar.collect_liquid_rect(dpi_scale, &mut hit_rects);
-            w4.utilities.collect_liquid_rect(dpi_scale, &mut hit_rects);
+    let lock_active = drawers
+        .as_ref()
+        .and_then(|d| d.wave5.as_ref())
+        .is_some_and(|w5| w5.lock_screen.is_locked());
+
+    let mut liquid_rects: Vec<HitRect> = Vec::with_capacity(14);
+    let mut extra_hit_rects: Vec<HitRect> = Vec::with_capacity(4);
+    if lock_active {
+        if let Some(w5) = drawers.as_ref().and_then(|d| d.wave5.as_ref()) {
+            w5.lock_screen
+                .collect_hit_rect(screen_w, screen_h, &mut liquid_rects);
         }
-        d.osd
-            .collect_liquid_rect(&config.osd, config.bar.edge, dpi_scale, &mut hit_rects);
+    } else {
+        bar.collect_liquid_rects(config.appearance.islands_mode, &mut liquid_rects);
+        dock.collect_liquid_rect(&config.dock, &mut liquid_rects);
+        if let Some(d) = drawers.as_ref() {
+            d.dashboard
+                .collect_liquid_rect(dpi_scale, &mut liquid_rects);
+            d.launcher.collect_liquid_rect(dpi_scale, &mut liquid_rects);
+            if let Some(w4) = d.wave4.as_ref() {
+                w4.overview
+                    .collect_liquid_rect(dpi_scale, &mut liquid_rects);
+                w4.sidebar.collect_liquid_rect(dpi_scale, &mut liquid_rects);
+                w4.utilities
+                    .collect_liquid_rect(dpi_scale, &mut liquid_rects);
+            }
+            d.osd
+                .collect_liquid_rect(&config.osd, config.bar.edge, dpi_scale, &mut liquid_rects);
+            if let Some(w5) = d.wave5.as_ref() {
+                w5.shimeji
+                    .collect_hit_rect(config.background.show_shimeji_pet, &mut extra_hit_rects);
+                w5.area_picker
+                    .collect_hit_rect(screen_w, screen_h, &mut extra_hit_rects);
+            }
+        }
     }
 
     let mut gpu_rects = [LiquidRectUniform::default(); 16];
-    let rect_count = hit_rects.len().min(16);
-    for (idx, r) in hit_rects.iter().take(rect_count).enumerate() {
+    let rect_count = liquid_rects.len().min(16);
+    for (idx, r) in liquid_rects.iter().take(rect_count).enumerate() {
         gpu_rects[idx] = LiquidRectUniform {
             center_half: [r.center_x, r.center_y, r.half_w, r.half_h],
             radii: r.radii,
@@ -206,13 +245,29 @@ fn build_shell_frame_inner(
     }
 
     let mut surf_rgba = palette.surface.to_f32_array();
-    surf_rgba[3] = if budget.blur_passes == 0 {
+    surf_rgba[3] = if lock_active {
+        if budget.blur_passes == 0 {
+            0.94
+        } else {
+            0.62
+        }
+    } else if budget.blur_passes == 0 {
         config.appearance.surface_opacity.max(0.92)
     } else {
         config.appearance.surface_opacity.clamp(0.45, 0.98)
     };
 
-    let blur_mix = if budget.blur_passes > 0 { 0.34 } else { 0.0 };
+    let blur_mix = if lock_active {
+        if budget.blur_passes > 0 {
+            0.72
+        } else {
+            0.0
+        }
+    } else if budget.blur_passes > 0 {
+        0.34
+    } else {
+        0.0
+    };
     let noise_intensity = if budget.enable_quartz_finish {
         config.appearance.optical_noise_intensity.clamp(0.0, 0.05)
     } else {
@@ -237,24 +292,77 @@ fn build_shell_frame_inner(
         frame_borders: [bl, br, bt, bb],
         frame_params: [
             config.frame.inner_radius_px * scale,
-            if config.frame.enabled { 1.0 } else { 0.0 },
+            if config.frame.enabled && !lock_active {
+                1.0
+            } else {
+                0.0
+            },
             noise_intensity,
             blur_mix,
         ],
         rects: gpu_rects,
     };
 
+    let mut hit_rects = liquid_rects;
+    hit_rects.extend(extra_hit_rects);
     let hit_scene = LiquidHitScene {
         screen_w: screen_w.max(1.0),
         screen_h: screen_h.max(1.0),
         smooth_k: liquid_uniforms.smooth_factor,
-        frame_enabled: config.frame.enabled,
+        frame_enabled: config.frame.enabled && !lock_active,
         frame_borders: [bl, br, bt, bb],
         frame_inner_radius: config.frame.inner_radius_px * scale,
         rects: hit_rects,
     };
 
-    let mut draw_list = UiDrawList::with_capacity(768);
+    let mut draw_list = UiDrawList::with_capacity(960);
+    if lock_active {
+        if let Some(d) = drawers.as_mut() {
+            let sprites_ref = d.wave4.as_ref().map(|w4| w4.sprites);
+            if let (Some(w5), Some(spr)) = (d.wave5.as_mut(), sprites_ref) {
+                w5.lock_screen.emit_draw_primitives(
+                    &mut draw_list,
+                    atlas,
+                    spr,
+                    palette,
+                    &config.lock_screen,
+                    w5.lock_data,
+                    screen_w,
+                    screen_h,
+                    dpi_scale,
+                );
+            }
+        }
+        return AssembledShellFrame {
+            liquid_uniforms,
+            hit_scene,
+            draw_list,
+        };
+    }
+
+    // Wave 5 Desktop Immersion Layer & Shimeji Cat render cleanly behind Bar/Dock/Drawers.
+    if let Some(d) = drawers.as_ref() {
+        if let (Some(w5), Some(w4)) = (d.wave5.as_ref(), d.wave4.as_ref()) {
+            w5.desktop.emit_draw_primitives(
+                &mut draw_list,
+                atlas,
+                w4.sprites,
+                palette,
+                budget,
+                &config.background,
+                w5.desktop_data,
+                screen_w,
+                screen_h,
+                dpi_scale,
+            );
+            w5.shimeji.emit_draw_primitives(
+                &mut draw_list,
+                w4.sprites,
+                config.background.show_shimeji_pet,
+            );
+        }
+    }
+
     bar.emit_draw_primitives(&mut draw_list, atlas, palette, budget, telemetry, dpi_scale);
     let sprites_opt = drawers
         .as_ref()
@@ -331,6 +439,18 @@ fn build_shell_frame_inner(
             &config.osd,
             dpi_scale,
         );
+        // Area Picker / OCR / Visual Lens / Color Picker sits topmost over all unlocked overlays.
+        if let (Some(w5), Some(w4)) = (d.wave5.as_ref(), d.wave4.as_ref()) {
+            w5.area_picker.emit_draw_primitives(
+                &mut draw_list,
+                atlas,
+                w4.sprites,
+                palette,
+                screen_w,
+                screen_h,
+                dpi_scale,
+            );
+        }
     }
 
     AssembledShellFrame {
@@ -366,7 +486,7 @@ pub struct ShellCompositor {
     liquid_bgl: wgpu::BindGroupLayout,
     liquid_uniform_buf: wgpu::Buffer,
 
-    // Instanced UI primitives + GlyphAtlas pass
+    // Instanced UI primitives + GlyphAtlas + SpriteAtlas pass
     ui_pipeline: wgpu::RenderPipeline,
     ui_bind_group: wgpu::BindGroup,
     ui_screen_buf: wgpu::Buffer,
@@ -374,6 +494,17 @@ pub struct ShellCompositor {
     ui_instance_capacity: usize,
     atlas_tex: wgpu::Texture,
     sprite_tex: wgpu::Texture,
+
+    // Wave 5 optional Bad Apple luminance material mask post-pass
+    shell_offscreen_tex: wgpu::Texture,
+    shell_offscreen_view: wgpu::TextureView,
+    badapple_pipeline: wgpu::RenderPipeline,
+    badapple_bgl: wgpu::BindGroupLayout,
+    badapple_uniform_buf: wgpu::Buffer,
+    badapple_mask_tex: wgpu::Texture,
+    badapple_mask_view: wgpu::TextureView,
+    badapple_active: bool,
+    badapple_uniforms: BadAppleUniforms,
 }
 
 impl ShellCompositor {
@@ -467,10 +598,24 @@ impl ShellCompositor {
             bind_group_layouts: &[&kawase_bgl],
             push_constant_ranges: &[],
         });
-        let kawase_down_pipeline =
-            create_fullscreen_pipeline(&device, &kawase_pl, &kawase_module, "vs_fullscreen", "fs_downsample", format, false);
-        let kawase_up_pipeline =
-            create_fullscreen_pipeline(&device, &kawase_pl, &kawase_module, "vs_fullscreen", "fs_upsample", format, false);
+        let kawase_down_pipeline = create_fullscreen_pipeline(
+            &device,
+            &kawase_pl,
+            &kawase_module,
+            "vs_fullscreen",
+            "fs_downsample",
+            format,
+            false,
+        );
+        let kawase_up_pipeline = create_fullscreen_pipeline(
+            &device,
+            &kawase_pl,
+            &kawase_module,
+            "vs_fullscreen",
+            "fs_upsample",
+            format,
+            false,
+        );
 
         let kawase_uniform_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("halcyon-kawase-uniform"),
@@ -482,9 +627,22 @@ impl ShellCompositor {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
-        let (backdrop_source_tex, backdrop_source_view) = create_offscreen_tex(&device, w, h, format, "halcyon-backdrop-src");
-        let (blur_half_tex, blur_half_view) = create_offscreen_tex(&device, (w / 2).max(1), (h / 2).max(1), format, "halcyon-blur-half");
-        let (blur_quarter_tex, blur_quarter_view) = create_offscreen_tex(&device, (w / 4).max(1), (h / 4).max(1), format, "halcyon-blur-quarter");
+        let (backdrop_source_tex, backdrop_source_view) =
+            create_offscreen_tex(&device, w, h, format, "halcyon-backdrop-src");
+        let (blur_half_tex, blur_half_view) = create_offscreen_tex(
+            &device,
+            (w / 2).max(1),
+            (h / 2).max(1),
+            format,
+            "halcyon-blur-half",
+        );
+        let (blur_quarter_tex, blur_quarter_view) = create_offscreen_tex(
+            &device,
+            (w / 4).max(1),
+            (h / 4).max(1),
+            format,
+            "halcyon-blur-quarter",
+        );
 
         // 2. Liquid Quartz Frame SDF pipeline
         let liquid_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -504,8 +662,15 @@ impl ShellCompositor {
             bind_group_layouts: &[&liquid_bgl],
             push_constant_ranges: &[],
         });
-        let liquid_pipeline =
-            create_fullscreen_pipeline(&device, &liquid_pl, &liquid_module, "vs_main", "fs_main", format, true);
+        let liquid_pipeline = create_fullscreen_pipeline(
+            &device,
+            &liquid_pl,
+            &liquid_module,
+            "vs_main",
+            "fs_main",
+            format,
+            true,
+        );
         let liquid_uniform_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("halcyon-liquid-uniform"),
             contents: bytemuck::bytes_of(&LiquidFrameUniforms::default()),
@@ -632,6 +797,64 @@ impl ShellCompositor {
             ],
         });
 
+        // 4. Wave 5 optional Bad Apple UI material mask post-pass
+        let (shell_offscreen_tex, shell_offscreen_view) =
+            create_offscreen_tex(&device, w, h, format, "halcyon-shell-offscreen");
+        let badapple_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("halcyon-badapple-mask"),
+            source: wgpu::ShaderSource::Wgsl(BADAPPLE_MASK_WGSL.into()),
+        });
+        let badapple_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("halcyon-badapple-bgl"),
+            entries: &[
+                uniform_bgl_entry(0, wgpu::ShaderStages::FRAGMENT),
+                tex2d_bgl_entry(1),
+                tex2d_bgl_entry(2),
+                sampler_bgl_entry(3),
+            ],
+        });
+        let badapple_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("halcyon-badapple-pl"),
+            bind_group_layouts: &[&badapple_bgl],
+            push_constant_ranges: &[],
+        });
+        let badapple_pipeline = create_fullscreen_pipeline(
+            &device,
+            &badapple_pl,
+            &badapple_module,
+            "vs_main",
+            "fs_main",
+            format,
+            false,
+        );
+        let badapple_uniforms = BadAppleUniforms {
+            video_ratio: 4.0 / 3.0,
+            screen_ratio: w as f32 / h as f32,
+            opacity: 1.0,
+            invert_mask: 0.0,
+        };
+        let badapple_uniform_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("halcyon-badapple-uniform"),
+            contents: bytemuck::bytes_of(&badapple_uniforms),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let badapple_mask_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("halcyon-badapple-mask-tex"),
+            size: wgpu::Extent3d {
+                width: BAD_APPLE_MASK_W,
+                height: BAD_APPLE_MASK_H,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let badapple_mask_view =
+            badapple_mask_tex.create_view(&wgpu::TextureViewDescriptor::default());
+
         Ok(Self {
             surface,
             device,
@@ -658,6 +881,15 @@ impl ShellCompositor {
             ui_instance_capacity,
             atlas_tex,
             sprite_tex,
+            shell_offscreen_tex,
+            shell_offscreen_view,
+            badapple_pipeline,
+            badapple_bgl,
+            badapple_uniform_buf,
+            badapple_mask_tex,
+            badapple_mask_view,
+            badapple_active: false,
+            badapple_uniforms,
         })
     }
 
@@ -674,14 +906,133 @@ impl ShellCompositor {
 
         let fmt = self.config.format;
         let (src_t, src_v) = create_offscreen_tex(&self.device, w, h, fmt, "halcyon-backdrop-src");
-        let (half_t, half_v) = create_offscreen_tex(&self.device, (w / 2).max(1), (h / 2).max(1), fmt, "halcyon-blur-half");
-        let (qtr_t, qtr_v) = create_offscreen_tex(&self.device, (w / 4).max(1), (h / 4).max(1), fmt, "halcyon-blur-quarter");
+        let (half_t, half_v) = create_offscreen_tex(
+            &self.device,
+            (w / 2).max(1),
+            (h / 2).max(1),
+            fmt,
+            "halcyon-blur-half",
+        );
+        let (qtr_t, qtr_v) = create_offscreen_tex(
+            &self.device,
+            (w / 4).max(1),
+            (h / 4).max(1),
+            fmt,
+            "halcyon-blur-quarter",
+        );
+        let (off_t, off_v) =
+            create_offscreen_tex(&self.device, w, h, fmt, "halcyon-shell-offscreen");
         self.backdrop_source_tex = src_t;
         self.backdrop_source_view = src_v;
         self.blur_half_tex = half_t;
         self.blur_half_view = half_v;
         self.blur_quarter_tex = qtr_t;
         self.blur_quarter_view = qtr_v;
+        self.shell_offscreen_tex = off_t;
+        self.shell_offscreen_view = off_v;
+        self.badapple_uniforms.screen_ratio = w as f32 / h as f32;
+    }
+
+    /// Uploads a live static or animated wallpaper RGBA8 frame into `backdrop_source_tex`
+    /// (aspect-fill scaled to swapchain dimensions) so Dual-Kawase smoked-quartz glass blurs real art.
+    pub fn upload_wallpaper_backdrop(&mut self, width: u32, height: u32, rgba: &[u8]) {
+        if width == 0 || height == 0 || rgba.len() != (width * height * 4) as usize {
+            return;
+        }
+        let dst_w = self.config.width.max(1);
+        let dst_h = self.config.height.max(1);
+        let Some(src_img) = image::RgbaImage::from_raw(width, height, rgba.to_vec()) else {
+            return;
+        };
+        let resized = if width == dst_w && height == dst_h {
+            src_img
+        } else {
+            image::imageops::resize(
+                &src_img,
+                dst_w,
+                dst_h,
+                image::imageops::FilterType::Triangle,
+            )
+        };
+        let is_bgra = matches!(
+            self.config.format,
+            wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb
+        );
+        let mut raw = resized.into_raw();
+        if is_bgra {
+            for px in raw.chunks_exact_mut(4) {
+                px.swap(0, 2);
+            }
+        }
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.backdrop_source_tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &raw,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(dst_w * 4),
+                rows_per_image: Some(dst_h),
+            },
+            wgpu::Extent3d {
+                width: dst_w,
+                height: dst_h,
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+
+    /// Enables/updates the optional Wave 5 Bad Apple luminance material mask (`badapple_mask.wgsl`).
+    pub fn update_bad_apple_mask(
+        &mut self,
+        active: bool,
+        width: u32,
+        height: u32,
+        mask_r8: &[u8],
+        video_ratio: f32,
+        invert: bool,
+    ) {
+        self.badapple_active = active;
+        if !active
+            || width != BAD_APPLE_MASK_W
+            || height != BAD_APPLE_MASK_H
+            || mask_r8.len() != (BAD_APPLE_MASK_W * BAD_APPLE_MASK_H) as usize
+        {
+            return;
+        }
+        self.badapple_uniforms = BadAppleUniforms {
+            video_ratio: video_ratio.max(0.25),
+            screen_ratio: self.config.width.max(1) as f32 / self.config.height.max(1) as f32,
+            opacity: 1.0,
+            invert_mask: if invert { 1.0 } else { 0.0 },
+        };
+        self.queue.write_buffer(
+            &self.badapple_uniform_buf,
+            0,
+            bytemuck::bytes_of(&self.badapple_uniforms),
+        );
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.badapple_mask_tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            mask_r8,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(BAD_APPLE_MASK_W),
+                rows_per_image: Some(BAD_APPLE_MASK_H),
+            },
+            wgpu::Extent3d {
+                width: BAD_APPLE_MASK_W,
+                height: BAD_APPLE_MASK_H,
+                depth_or_array_layers: 1,
+            },
+        );
     }
 
     /// Uploads `GlyphAtlas` texels to DX12 VRAM only when new glyphs were rasterized.
@@ -805,14 +1156,29 @@ impl ShellCompositor {
         // Pass 1: Dual-Kawase blur chain (strictly 0 passes in LowEndFeatherweight / GamingSuspended).
         let backdrop_view = if budget.blur_passes > 0 {
             let down_bg = self.make_kawase_bg(&self.backdrop_source_view);
-            run_kawase_pass(&mut encoder, &self.blur_half_view, &self.kawase_down_pipeline, &down_bg);
+            run_kawase_pass(
+                &mut encoder,
+                &self.blur_half_view,
+                &self.kawase_down_pipeline,
+                &down_bg,
+            );
 
             if budget.blur_passes >= 2 {
                 let down2_bg = self.make_kawase_bg(&self.blur_half_view);
-                run_kawase_pass(&mut encoder, &self.blur_quarter_view, &self.kawase_down_pipeline, &down2_bg);
+                run_kawase_pass(
+                    &mut encoder,
+                    &self.blur_quarter_view,
+                    &self.kawase_down_pipeline,
+                    &down2_bg,
+                );
 
                 let up_bg = self.make_kawase_bg(&self.blur_quarter_view);
-                run_kawase_pass(&mut encoder, &self.blur_half_view, &self.kawase_up_pipeline, &up_bg);
+                run_kawase_pass(
+                    &mut encoder,
+                    &self.blur_half_view,
+                    &self.kawase_up_pipeline,
+                    &up_bg,
+                );
             }
             &self.blur_half_view
         } else {
@@ -839,11 +1205,17 @@ impl ShellCompositor {
         });
 
         // Pass 2 & 3: Clear to transparent, render Liquid Quartz SDF frame, then batched UI primitives.
+        let use_bad_apple = self.badapple_active && budget.allow_shader_wallpapers;
+        let main_target_view = if use_bad_apple {
+            &self.shell_offscreen_view
+        } else {
+            &swapchain_view
+        };
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("halcyon-main-composite-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &swapchain_view,
+                    view: main_target_view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -866,6 +1238,50 @@ impl ShellCompositor {
                 pass.set_vertex_buffer(0, self.ui_instance_buf.slice(..));
                 pass.draw(0..6, 0..instances.len() as u32);
             }
+        }
+
+        // Pass 4 (Optional Wave 5 Bad Apple Easter Egg): luminance-mask offscreen shell onto swapchain.
+        if use_bad_apple {
+            let ba_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("halcyon-badapple-bg"),
+                layout: &self.badapple_bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: self.badapple_uniform_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::TextureView(&self.shell_offscreen_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(&self.badapple_mask_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::Sampler(&self.linear_sampler),
+                    },
+                ],
+            });
+            let mut ba_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("halcyon-badapple-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &swapchain_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                occlusion_query_set: None,
+                timestamp_writes: None,
+            });
+            ba_pass.set_pipeline(&self.badapple_pipeline);
+            ba_pass.set_bind_group(0, &ba_bg, &[]);
+            ba_pass.draw(0..3, 0..1);
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
@@ -975,7 +1391,8 @@ fn create_fullscreen_pipeline(
             compilation_options: wgpu::PipelineCompilationOptions::default(),
             targets: &[Some(wgpu::ColorTargetState {
                 format,
-                blend: premultiplied_blend.then_some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                blend: premultiplied_blend
+                    .then_some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
                 write_mask: wgpu::ColorWrites::ALL,
             })],
         }),
@@ -984,7 +1401,10 @@ fn create_fullscreen_pipeline(
     })
 }
 
-const fn uniform_bgl_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+const fn uniform_bgl_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
         visibility,

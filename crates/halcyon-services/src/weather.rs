@@ -67,19 +67,68 @@ impl WeatherForecastSnapshot {
             condition_label: "Partly Cloudy".to_string(),
             condition: WeatherConditionKind::PartlyCloudy,
             hourly: vec![
-                HourlyForecastSlot { hour_label: "09:00".into(), temp_c: 20.0, condition: WeatherConditionKind::Clear },
-                HourlyForecastSlot { hour_label: "12:00".into(), temp_c: 23.0, condition: WeatherConditionKind::PartlyCloudy },
-                HourlyForecastSlot { hour_label: "15:00".into(), temp_c: 25.0, condition: WeatherConditionKind::Clear },
-                HourlyForecastSlot { hour_label: "18:00".into(), temp_c: 22.0, condition: WeatherConditionKind::PartlyCloudy },
-                HourlyForecastSlot { hour_label: "21:00".into(), temp_c: 19.0, condition: WeatherConditionKind::Overcast },
-                HourlyForecastSlot { hour_label: "00:00".into(), temp_c: 18.0, condition: WeatherConditionKind::Clear },
+                HourlyForecastSlot {
+                    hour_label: "09:00".into(),
+                    temp_c: 20.0,
+                    condition: WeatherConditionKind::Clear,
+                },
+                HourlyForecastSlot {
+                    hour_label: "12:00".into(),
+                    temp_c: 23.0,
+                    condition: WeatherConditionKind::PartlyCloudy,
+                },
+                HourlyForecastSlot {
+                    hour_label: "15:00".into(),
+                    temp_c: 25.0,
+                    condition: WeatherConditionKind::Clear,
+                },
+                HourlyForecastSlot {
+                    hour_label: "18:00".into(),
+                    temp_c: 22.0,
+                    condition: WeatherConditionKind::PartlyCloudy,
+                },
+                HourlyForecastSlot {
+                    hour_label: "21:00".into(),
+                    temp_c: 19.0,
+                    condition: WeatherConditionKind::Overcast,
+                },
+                HourlyForecastSlot {
+                    hour_label: "00:00".into(),
+                    temp_c: 18.0,
+                    condition: WeatherConditionKind::Clear,
+                },
             ],
             daily: vec![
-                DailyForecastSlot { day_label: "Today".into(), min_c: 17.0, max_c: 25.0, condition: WeatherConditionKind::PartlyCloudy },
-                DailyForecastSlot { day_label: "Tomorrow".into(), min_c: 18.0, max_c: 26.0, condition: WeatherConditionKind::Clear },
-                DailyForecastSlot { day_label: "Day 3".into(), min_c: 16.0, max_c: 23.0, condition: WeatherConditionKind::Rain },
-                DailyForecastSlot { day_label: "Day 4".into(), min_c: 17.0, max_c: 24.0, condition: WeatherConditionKind::PartlyCloudy },
-                DailyForecastSlot { day_label: "Day 5".into(), min_c: 18.0, max_c: 27.0, condition: WeatherConditionKind::Clear },
+                DailyForecastSlot {
+                    day_label: "Today".into(),
+                    min_c: 17.0,
+                    max_c: 25.0,
+                    condition: WeatherConditionKind::PartlyCloudy,
+                },
+                DailyForecastSlot {
+                    day_label: "Tomorrow".into(),
+                    min_c: 18.0,
+                    max_c: 26.0,
+                    condition: WeatherConditionKind::Clear,
+                },
+                DailyForecastSlot {
+                    day_label: "Day 3".into(),
+                    min_c: 16.0,
+                    max_c: 23.0,
+                    condition: WeatherConditionKind::Rain,
+                },
+                DailyForecastSlot {
+                    day_label: "Day 4".into(),
+                    min_c: 17.0,
+                    max_c: 24.0,
+                    condition: WeatherConditionKind::PartlyCloudy,
+                },
+                DailyForecastSlot {
+                    day_label: "Day 5".into(),
+                    min_c: 18.0,
+                    max_c: 27.0,
+                    condition: WeatherConditionKind::Clear,
+                },
             ],
             fetched_at: Utc::now(),
             is_live: false,
@@ -155,7 +204,13 @@ impl WeatherClient {
 
         let first = geo
             .results
-            .and_then(|mut list| if list.is_empty() { None } else { Some(list.remove(0)) })
+            .and_then(|mut list| {
+                if list.is_empty() {
+                    None
+                } else {
+                    Some(list.remove(0))
+                }
+            })
             .ok_or_else(|| {
                 ServiceError::InvalidResponse(format!("city `{query_city}` not found"))
             })?;
@@ -189,12 +244,12 @@ impl WeatherClient {
         if let Some(h) = resp.hourly {
             for idx in (0..h.time.len()).step_by(3).take(8) {
                 let time_str = h.time.get(idx).map(|s| s.as_str()).unwrap_or("");
-                let label = time_str
-                    .split('T')
-                    .nth(1)
-                    .unwrap_or(time_str)
-                    .to_string();
-                let temp = h.temperature_2m.get(idx).copied().unwrap_or(resp.current.temperature_2m);
+                let label = time_str.split('T').nth(1).unwrap_or(time_str).to_string();
+                let temp = h
+                    .temperature_2m
+                    .get(idx)
+                    .copied()
+                    .unwrap_or(resp.current.temperature_2m);
                 let code = h.weather_code.get(idx).copied().unwrap_or(0);
                 hourly.push(HourlyForecastSlot {
                     hour_label: label,
@@ -303,7 +358,10 @@ mod tests {
     fn wmo_codes_and_temperature_formatting_are_consistent() {
         assert_eq!(map_wmo_code(0), ("Clear Sky", WeatherConditionKind::Clear));
         assert_eq!(map_wmo_code(63), ("Rain", WeatherConditionKind::Rain));
-        assert_eq!(map_wmo_code(95), ("Thunderstorm", WeatherConditionKind::Storm));
+        assert_eq!(
+            map_wmo_code(95),
+            ("Thunderstorm", WeatherConditionKind::Storm)
+        );
         assert_eq!(WeatherForecastSnapshot::format_temp(25.0, true), "25°C");
         assert_eq!(WeatherForecastSnapshot::format_temp(25.0, false), "77°F");
     }

@@ -13,6 +13,7 @@ pub mod calculator;
 pub mod emoji_catalog;
 pub mod error;
 pub mod fuzzy;
+pub mod lyrics;
 pub mod news;
 pub mod notes;
 pub mod quick_share;
@@ -28,6 +29,9 @@ pub use calculator::{evaluate_math_expression, MathEvalResult};
 pub use emoji_catalog::{search_emoji_catalog, EmojiSymbolEntry, EMOJI_SYMBOL_CATALOG};
 pub use error::ServiceError;
 pub use fuzzy::fuzzy_score;
+pub use lyrics::{
+    lyric_window_at, percent_encode_query, LrclibClient, LyricsTrackKey, ResolvedTrackLyrics,
+};
 pub use news::{NewsArticleItem, NewsFeedClient};
 pub use notes::{NoteDocument, NotesStore};
 pub use quick_share::{

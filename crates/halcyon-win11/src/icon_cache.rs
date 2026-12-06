@@ -85,9 +85,7 @@ pub fn bgra_to_rgba_with_legacy_alpha_fix(bgra: &[u8]) -> Vec<u8> {
 #[cfg(windows)]
 fn extract_icon_from_path_impl(path: &Path) -> Option<ExtractedRgbaIcon> {
     use std::mem::{size_of, zeroed};
-    use windows_sys::Win32::UI::Shell::{
-        SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON,
-    };
+    use windows_sys::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows_sys::Win32::UI::WindowsAndMessaging::DestroyIcon;
 
     let path_str = path.to_string_lossy();
@@ -173,7 +171,9 @@ fn extract_icon_from_hwnd_impl(_hwnd_id: usize) -> Option<ExtractedRgbaIcon> {
 }
 
 #[cfg(windows)]
-fn hicon_to_rgba(hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) -> Option<ExtractedRgbaIcon> {
+fn hicon_to_rgba(
+    hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON,
+) -> Option<ExtractedRgbaIcon> {
     use std::ffi::c_void;
     use std::mem::{size_of, zeroed};
     use std::ptr::null_mut;

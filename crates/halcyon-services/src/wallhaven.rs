@@ -78,19 +78,25 @@ impl WallhavenClient {
         category: WallhavenCategoryFilter,
         limit: usize,
     ) -> Result<Vec<WallhavenWallpaperEntry>, ServiceError> {
-        let effective_query = if matches!(category, WallhavenCategoryFilter::Minimal)
-            && query.trim().is_empty()
-        {
-            "minimalist dark abstract".to_string()
-        } else {
-            query.trim().to_string()
-        };
+        let effective_query =
+            if matches!(category, WallhavenCategoryFilter::Minimal) && query.trim().is_empty() {
+                "minimalist dark abstract".to_string()
+            } else {
+                query.trim().to_string()
+            };
 
         let mut req = self.http.get("https://wallhaven.cc/api/v1/search").query(&[
             ("categories", category.api_categories()),
             ("purity", "100"),
             ("atleast", "1920x1080"),
-            ("sorting", if effective_query.is_empty() { "toplist" } else { "relevance" }),
+            (
+                "sorting",
+                if effective_query.is_empty() {
+                    "toplist"
+                } else {
+                    "relevance"
+                },
+            ),
         ]);
         if !effective_query.is_empty() {
             req = req.query(&[("q", effective_query.as_str())]);
@@ -165,7 +171,12 @@ impl WallhavenClient {
                 views: 42_180,
                 favorites: 1_920,
                 file_size: 2_840_000,
-                colors: vec!["#0A0D12".into(), "#1F2937".into(), "#5E9CFF".into(), "#E5C17B".into()],
+                colors: vec![
+                    "#0A0D12".into(),
+                    "#1F2937".into(),
+                    "#5E9CFF".into(),
+                    "#E5C17B".into(),
+                ],
                 thumb_url: String::new(),
                 full_url: String::new(),
             },
@@ -176,7 +187,12 @@ impl WallhavenClient {
                 views: 31_400,
                 favorites: 1_450,
                 file_size: 3_120_000,
-                colors: vec!["#0D1117".into(), "#1A2E2B".into(), "#4ADE80".into(), "#38BDF8".into()],
+                colors: vec![
+                    "#0D1117".into(),
+                    "#1A2E2B".into(),
+                    "#4ADE80".into(),
+                    "#38BDF8".into(),
+                ],
                 thumb_url: String::new(),
                 full_url: String::new(),
             },
@@ -187,7 +203,12 @@ impl WallhavenClient {
                 views: 28_900,
                 favorites: 1_190,
                 file_size: 1_960_000,
-                colors: vec!["#17131B".into(), "#3B283A".into(), "#F472B6".into(), "#FBBF24".into()],
+                colors: vec![
+                    "#17131B".into(),
+                    "#3B283A".into(),
+                    "#F472B6".into(),
+                    "#FBBF24".into(),
+                ],
                 thumb_url: String::new(),
                 full_url: String::new(),
             },
@@ -198,7 +219,12 @@ impl WallhavenClient {
                 views: 19_750,
                 favorites: 840,
                 file_size: 2_410_000,
-                colors: vec!["#0F172A".into(), "#334155".into(), "#7DD3FC".into(), "#CBD5E1".into()],
+                colors: vec![
+                    "#0F172A".into(),
+                    "#334155".into(),
+                    "#7DD3FC".into(),
+                    "#CBD5E1".into(),
+                ],
                 thumb_url: String::new(),
                 full_url: String::new(),
             },

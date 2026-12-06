@@ -165,10 +165,7 @@ fn suppress_windows_native_osd(
 }
 
 #[cfg(windows)]
-fn restore_windows_native_osd(
-    cloaked: &mut BTreeSet<usize>,
-    hidden_legacy: &mut BTreeSet<usize>,
-) {
+fn restore_windows_native_osd(cloaked: &mut BTreeSet<usize>, hidden_legacy: &mut BTreeSet<usize>) {
     use std::mem::size_of;
     use windows_sys::Win32::Foundation::HWND;
     use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};

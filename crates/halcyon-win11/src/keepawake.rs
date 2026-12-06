@@ -56,7 +56,9 @@ impl KeepAwakeController {
         self.duration = duration;
         self.expires_at = match duration {
             KeepAwakeDuration::Indefinite => None,
-            KeepAwakeDuration::Minutes(m) => Some(now + Duration::from_secs(u64::from(m.max(1)) * 60)),
+            KeepAwakeDuration::Minutes(m) => {
+                Some(now + Duration::from_secs(u64::from(m.max(1)) * 60))
+            }
         };
         apply_execution_state(true);
         info!(?duration, "enabled Halcyon KeepAwake inhibitor");

@@ -83,10 +83,7 @@ impl WasapiAudioBridge {
     /// Returns the latest CoreAudio master & microphone snapshot.
     #[must_use]
     pub fn snapshot(&self) -> AudioSystemSnapshot {
-        self.snapshot
-            .read()
-            .map(|s| *s)
-            .unwrap_or_default()
+        self.snapshot.read().map(|s| *s).unwrap_or_default()
     }
 
     /// Returns the latest `rustfft` Cava spectrum frame.
@@ -187,7 +184,9 @@ fn run_audio_worker(
                             AudioCommand::StepMasterVolume(d) => {
                                 snap.master_volume = (snap.master_volume + d).clamp(0.0, 1.0);
                             }
-                            AudioCommand::ToggleMasterMute => snap.master_muted = !snap.master_muted,
+                            AudioCommand::ToggleMasterMute => {
+                                snap.master_muted = !snap.master_muted
+                            }
                             AudioCommand::ToggleMicMute => snap.mic_muted = !snap.mic_muted,
                             AudioCommand::ReconfigureSpectrum {
                                 bars,
@@ -232,9 +231,7 @@ fn run_windows_wasapi_worker(
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
         COINIT_MULTITHREADED,
     };
-    use windows_sys::Win32::Media::Audio::{
-        PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT,
-    };
+    use windows_sys::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
 
     struct LoopbackStream {
         client: IAudioClient,
@@ -259,7 +256,8 @@ fn run_windows_wasapi_worker(
                 let channels = usize::from(fmt.nChannels).max(1);
                 let bits_per_sample = fmt.wBitsPerSample;
                 let sample_rate = (fmt.nSamplesPerSec as f32).max(8000.0);
-                let is_float = fmt.wFormatTag == 3 || (fmt.wFormatTag == 0xFFFE && bits_per_sample == 32);
+                let is_float =
+                    fmt.wFormatTag == 3 || (fmt.wFormatTag == 0xFFFE && bits_per_sample == 32);
 
                 let init_res = client.Initialize(
                     AUDCLNT_SHAREMODE_SHARED,
@@ -274,7 +272,10 @@ fn run_windows_wasapi_worker(
 
                 let capture: IAudioCaptureClient = client.GetService().ok()?;
                 client.Start().ok()?;
-                debug!(sample_rate, channels, bits_per_sample, is_float, "started WASAPI loopback stream");
+                debug!(
+                    sample_rate,
+                    channels, bits_per_sample, is_float, "started WASAPI loopback stream"
+                );
                 Some(Self {
                     client,
                     capture,
@@ -312,14 +313,16 @@ fn run_windows_wasapi_worker(
                         out.resize(out.len() + frames, 0.0_f32);
                     } else if self.is_float && self.bits_per_sample == 32 {
                         let total_samples = frames * self.channels;
-                        let slice = std::slice::from_raw_parts(data_ptr.cast::<f32>(), total_samples);
+                        let slice =
+                            std::slice::from_raw_parts(data_ptr.cast::<f32>(), total_samples);
                         for chunk in slice.chunks_exact(self.channels) {
                             let avg = chunk.iter().copied().sum::<f32>() / self.channels as f32;
                             out.push(avg.clamp(-1.0, 1.0));
                         }
                     } else if self.bits_per_sample == 16 {
                         let total_samples = frames * self.channels;
-                        let slice = std::slice::from_raw_parts(data_ptr.cast::<i16>(), total_samples);
+                        let slice =
+                            std::slice::from_raw_parts(data_ptr.cast::<i16>(), total_samples);
                         for chunk in slice.chunks_exact(self.channels) {
                             let sum: f32 = chunk.iter().map(|&s| f32::from(s) / 32768.0).sum();
                             out.push((sum / self.channels as f32).clamp(-1.0, 1.0));

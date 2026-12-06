@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-config
 files: 8
-loc: 1600
+loc: 1611
 ---
 
 # `halcyon-config` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 1600
 > 24-domain typed configuration, motion profiles, GPU/power policy, quarantine recovery, and live file watching for Halcyon
 > **Internal Dependencies:** None (leaf crate)
 > **External Dependencies:** `chrono`, `dirs`, `notify`, `serde`, `serde_json`, `tempfile`, `thiserror`, `toml`, `tracing`
-> **Size:** 8 files, 1600 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 8 files, 1611 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -79,7 +79,7 @@ pub struct GpuPowerConfig {
 }
 ```
 
-### `crates/halcyon-config/src/lib.rs` (100 LOC)
+### `crates/halcyon-config/src/lib.rs` (111 LOC)
 ```rust
 // L6
 pub mod error;

@@ -67,9 +67,8 @@ impl NewsFeedClient {
         limit: usize,
     ) -> Result<Vec<NewsArticleItem>, ServiceError> {
         let count = limit.clamp(1, 25);
-        let url = format!(
-            "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage={count}"
-        );
+        let url =
+            format!("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage={count}");
         let resp = self
             .http
             .get(&url)
@@ -92,10 +91,9 @@ impl NewsFeedClient {
             let Some(title) = hit.title.filter(|t| !t.trim().is_empty()) else {
                 continue;
             };
-            let item_url = hit
-                .url
-                .filter(|u| !u.trim().is_empty())
-                .unwrap_or_else(|| format!("https://news.ycombinator.com/item?id={}", hit.object_id));
+            let item_url = hit.url.filter(|u| !u.trim().is_empty()).unwrap_or_else(|| {
+                format!("https://news.ycombinator.com/item?id={}", hit.object_id)
+            });
             let domain = extract_domain(&item_url);
             items.push(NewsArticleItem {
                 id: hit.object_id,
@@ -157,7 +155,10 @@ mod tests {
 
     #[test]
     fn extracts_clean_domains_and_offline_fallback() {
-        assert_eq!(extract_domain("https://www.rust-lang.org/learn"), "rust-lang.org");
+        assert_eq!(
+            extract_domain("https://www.rust-lang.org/learn"),
+            "rust-lang.org"
+        );
         assert!(!NewsFeedClient::offline_curated_articles().is_empty());
     }
 }

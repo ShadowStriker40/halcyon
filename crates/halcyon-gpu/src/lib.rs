@@ -69,7 +69,10 @@ mod tests {
         let split = select_adapters(&catalog, &cfg, false).unwrap();
         assert_eq!(split.present_adapter.class, AdapterClass::IntegratedGpu);
         assert_eq!(
-            split.compute_adapter.expect("split mode exposes dGPU compute").class,
+            split
+                .compute_adapter
+                .expect("split mode exposes dGPU compute")
+                .class,
             AdapterClass::DiscreteGpu
         );
     }
@@ -88,7 +91,10 @@ mod tests {
             windows_battery_saver: false,
         });
         let dc_budget = gov.evaluate();
-        assert_eq!(dc_budget.effective_mode, EffectiveRenderMode::DcBatterySaver);
+        assert_eq!(
+            dc_budget.effective_mode,
+            EffectiveRenderMode::DcBatterySaver
+        );
         assert_eq!(dc_budget.blur_passes, 1);
         assert!(!dc_budget.allow_shader_wallpapers);
         assert!(dc_budget.forbid_dgpu_wakeup);

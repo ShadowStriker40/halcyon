@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-wm
 files: 1
-loc: 847
+loc: 907
 ---
 
 # `halcyon-wm` — Public API & Symbol Card
@@ -12,31 +12,28 @@ loc: 847
 > Hybrid Window Manager: 9 virtual workspaces, Dwindle & Master-Stack tiling, and Ctrl+Drag persistent Tear-Off Floating
 > **Internal Dependencies:** [[halcyon-config]], [[halcyon-win11]]
 > **External Dependencies:** `serde`
-> **Size:** 1 files, 847 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 1 files, 907 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
-### `crates/halcyon-wm/src/lib.rs` (847 LOC)
+### `crates/halcyon-wm/src/lib.rs` (907 LOC)
 ```rust
 // L15
 pub struct WindowId(pub usize);
 // L19
 pub enum WindowPlacement {
   Tiled,
-  Floating {
-  rect: PixelRect,
-  torn_off: bool,
-  },
+  Floating { rect: PixelRect, torn_off: bool },
   Minimized,
 }
-// L33
+// L30
 pub enum FocusDirection {
   Left,
   Right,
   Up,
   Down,
 }
-// L42
+// L39
 pub enum DragResolution {
   TornOffToFloat,
   SnappedBackToTile,
@@ -44,7 +41,7 @@ pub enum DragResolution {
   SwappedOrReflowed,
   Untracked,
 }
-// L57
+// L54
 pub struct ManagedWindow {
   pub id: WindowId,
   pub title: String,
@@ -55,12 +52,12 @@ pub struct ManagedWindow {
   pub placement: WindowPlacement,
   pub is_pinned_all_workspaces: bool,
 }
-// L70
+// L67
 pub struct WindowGeometryUpdate {
   pub id: WindowId,
   pub rect: PixelRect,
 }
-// L77
+// L74
 pub struct WorkspaceState {
   pub index: u8,
   pub layout: WindowLayoutMode,
@@ -68,7 +65,7 @@ pub struct WorkspaceState {
   pub window_order: Vec<WindowId>,
   pub focused: Option<WindowId>,
 }
-// L87
+// L84
 pub struct WorkspaceManager {
   active_workspace: u8,
   workspace_count: u8,
@@ -77,29 +74,29 @@ pub struct WorkspaceManager {
   workspaces: BTreeMap<u8, WorkspaceState>,
   windows: BTreeMap<WindowId, ManagedWindow>,
 }
-// L99
+// L96
 pub fn new( workspace_count: u8, default_layout: WindowLayoutMode, inner_gap: i32, outer_gap: i32, ) -> Self
-// L131
+// L128
 pub const fn active_workspace(&self) -> u8 {
   self.active_workspace
 }
-// L137
+// L134
 pub const fn workspace_count(&self) -> u8 {
   self.workspace_count
 }
-// L143
+// L140
 pub fn active_layout(&self) -> WindowLayoutMode
-// L152
+// L149
 pub fn workspace_layout(&self, ws: u8) -> Option<WindowLayoutMode>
-// L157
+// L154
 pub fn set_gaps(&mut self, inner_gap: i32, outer_gap: i32)
-// L163
+// L160
 pub fn adjust_master_ratio(&mut self, delta: f32)
-// L171
+// L168
 pub fn occupied_workspaces_mask(&self) -> u16
-// L182
+// L179
 pub fn switch_workspace(&mut self, target: u8) -> bool
-// L192
+// L189
 pub fn set_active_layout(&mut self, layout: WindowLayoutMode)
 // L209
 pub fn add_window( &mut self, id: WindowId, title: impl Into<String>, process_name: impl Into<String>, initial_rect: PixelRect, force_float: bool, )
@@ -126,19 +123,19 @@ pub fn tear_off_to_float(&mut self, id: WindowId, drop_rect: PixelRect) -> bool
 // L398
 pub fn retile_window(&mut self, id: WindowId) -> bool
 // L408
-pub fn toggle_float(&mut self, id: WindowId, fallback_rect: PixelRect) -> Option<WindowPlacement>
-// L421
+pub fn toggle_float( &mut self, id: WindowId, fallback_rect: PixelRect, ) -> Option<WindowPlacement>
+// L425
 pub fn toggle_pin_all_workspaces(&mut self, id: WindowId) -> Option<bool>
-// L428
+// L432
 pub fn move_window_to_workspace(&mut self, id: WindowId, target_ws: u8) -> bool
-// L460
+// L464
 pub fn handle_move_size_end( &mut self, id: WindowId, final_rect: PixelRect, workarea: PixelRect, ctrl_held: bool, ctrl_tear_off_enabled: bool, snap_to_edge_enabled: bool,
-// L534
-pub fn focus_direction(&mut self, dir: FocusDirection, workarea: PixelRect) -> Option<WindowId>
-// L584
+// L542
+pub fn focus_direction( &mut self, dir: FocusDirection, workarea: PixelRect, ) -> Option<WindowId>
+// L596
 pub fn workspace_visibility_partition(&self) -> (Vec<WindowId>, Vec<WindowId>)
-// L599
+// L611
 pub fn compute_active_layout(&self, workarea: PixelRect) -> Vec<WindowGeometryUpdate>
-// L671
+// L683
 pub fn should_auto_float( class_name: &str, process_name: &str, is_dialog_or_popup: bool, is_resizable: bool, explicit_rules: &[String], ) -> bool
 ```

@@ -65,16 +65,16 @@ impl ConfigStore {
 
     /// Reloads configuration from disk if valid; ignores invalid partial edits while writing.
     pub fn reload_from_disk(&self) -> Result<HalcyonConfig, ConfigError> {
-        let raw = std::fs::read_to_string(&self.paths.config_file).map_err(|source| {
-            ConfigError::Io {
+        let raw =
+            std::fs::read_to_string(&self.paths.config_file).map_err(|source| ConfigError::Io {
                 path: self.paths.config_file.clone(),
                 source,
-            }
-        })?;
-        let parsed: HalcyonConfig = toml::from_str(&raw).map_err(|source| ConfigError::TomlParse {
-            path: self.paths.config_file.clone(),
-            source: Box::new(source),
-        })?;
+            })?;
+        let parsed: HalcyonConfig =
+            toml::from_str(&raw).map_err(|source| ConfigError::TomlParse {
+                path: self.paths.config_file.clone(),
+                source: Box::new(source),
+            })?;
         match self.current.write() {
             Ok(mut guard) => *guard = parsed.clone(),
             Err(poisoned) => *poisoned.into_inner() = parsed.clone(),

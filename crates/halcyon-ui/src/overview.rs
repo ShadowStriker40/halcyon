@@ -279,7 +279,14 @@ impl OverviewState {
         };
         let grid_x = cx + pad;
         let grid_y = cy + pad + pill_h + 18.0 * scale;
-        let grid_w = (cw - pad * 2.0 - if inspector_w > 0.0 { inspector_w + 14.0 * scale } else { 0.0 }).max(240.0);
+        let grid_w = (cw
+            - pad * 2.0
+            - if inspector_w > 0.0 {
+                inspector_w + 14.0 * scale
+            } else {
+                0.0
+            })
+        .max(240.0);
         let grid_h = (ch - (grid_y - cy) - pad).max(160.0);
 
         let count = filtered.len().min(12);
@@ -366,7 +373,10 @@ impl OverviewState {
         moving
     }
 
-    fn filtered_windows<'a>(&self, windows: &'a [OverviewWindowItem]) -> Vec<&'a OverviewWindowItem> {
+    fn filtered_windows<'a>(
+        &self,
+        windows: &'a [OverviewWindowItem],
+    ) -> Vec<&'a OverviewWindowItem> {
         let q = self.query.trim();
         let mut out: Vec<(i32, &'a OverviewWindowItem)> = windows
             .iter()
@@ -541,7 +551,14 @@ impl OverviewState {
         }
 
         // Right header search/filter & layout badge
-        let badge_txt = format!("{active_layout:?}  |  Filter: {}", if self.query.is_empty() { "type to search..." } else { &self.query });
+        let badge_txt = format!(
+            "{active_layout:?}  |  Filter: {}",
+            if self.query.is_empty() {
+                "type to search..."
+            } else {
+                &self.query
+            }
+        );
         let (bw, bh) = atlas.measure_text(FontFace::DisplaySans, &badge_txt, 12.0 * scale);
         atlas.push_text(
             draw,
@@ -582,7 +599,10 @@ impl OverviewState {
             let icon_sz = 16.0 * scale;
             let hwnd_key = format!("hwnd:{}", win.hwnd_id);
             let proc_key = format!("app:{}", win.process_name.to_ascii_lowercase());
-            if let Some(uv) = sprites.uv_for(&hwnd_key).or_else(|| sprites.uv_for(&proc_key)) {
+            if let Some(uv) = sprites
+                .uv_for(&hwnd_key)
+                .or_else(|| sprites.uv_for(&proc_key))
+            {
                 draw.push_sprite_quad(
                     x + 10.0 * scale,
                     y + 7.0 * scale,

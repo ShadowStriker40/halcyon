@@ -15,4 +15,5 @@ Before editing any crate or after any context compaction:
 - Always journal OS mutations via `RestoreJournal` before modifying Windows taskbar, workarea, or `Winlogon\Shell`, and never break `Ctrl + Shift + Alt + R` Panic Restore.
 - Always honor `halcyon-gpu`'s 6 rendering/power modes and 0-FPS idle frame pacing.
 - Validate `DESIGN.md` via `npx -y -p @google/design.md designmd lint DESIGN.md` whenever tokens change.
-- Cloud CI (`windows-latest`) compiles all 10 crates and builds `Halcyon-Setup-x64.exe` and `Halcyon-Portable-x64.zip`.
+- **Mandatory Local Pre-Push Verification (`x86_64-pc-windows-gnu`):** Never push until `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings`, `cargo test --workspace --target x86_64-pc-windows-gnu`, `node scripts/sync-cortex.mjs --check`, `node scripts/precheck-rust.mjs`, and `designmd lint DESIGN.md` all pass locally with 0 errors and 0 warnings.
+- Cloud CI (`windows-latest`) compiles LTO MSVC binaries for all 10 crates and builds `Halcyon-Setup-x64.exe` and `Halcyon-Portable-x64.zip` in a single green push.

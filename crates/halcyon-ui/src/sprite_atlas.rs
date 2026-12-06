@@ -10,10 +10,19 @@ use std::path::Path;
 
 use image::imageops::FilterType;
 
-/// Default RGBA8 sprite atlas width/height (`1024x1024` * 4 bytes = 4 MB).
-pub const SPRITE_ATLAS_DIM: u32 = 1024;
+/// Default RGBA8 sprite atlas width/height (`2048x2048` * 4 bytes = 16 MB VRAM).
+pub const SPRITE_ATLAS_DIM: u32 = 2048;
 
-const MAX_SPRITE_EDGE: u32 = 96;
+const MAX_SPRITE_EDGE: u32 = 128;
+
+#[derive(Debug, Clone, Copy)]
+struct PackedSlot {
+    x: u32,
+    y: u32,
+    w: u32,
+    h: u32,
+    uv: [f32; 4],
+}
 
 /// Shelf-packed CPU-backed RGBA8 atlas uploaded lazily to DX12 VRAM only when dirty.
 pub struct SpriteAtlas {
@@ -24,7 +33,7 @@ pub struct SpriteAtlas {
     shelf_y: u32,
     shelf_h: u32,
     dirty: bool,
-    entries: HashMap<String, [f32; 4]>,
+    entries: HashMap<String, PackedSlot>,
 }
 
 impl Default for SpriteAtlas {
@@ -103,10 +112,55 @@ impl SpriteAtlas {
     /// Looks up normalized `[u0, v0, u1, v1]` UV rect for `key`.
     #[must_use]
     pub fn uv_for(&self, key: &str) -> Option<[f32; 4]> {
-        self.entries.get(key).copied()
+        self.entries.get(key).map(|s| s.uv)
     }
 
-    /// Packs a raw straight-RGBA8 bitmap under `key`, downscaling cleanly if larger than `96px`.
+    /// Updates a fixed-size dynamic slot (such as `"picker:loupe"`, `"lock:avatar"`, or
+    /// `"desktop:depth_fg"`) in-place without consuming new shelf space when dimensions match.
+    pub fn upsert_dynamic_rgba(
+        &mut self,
+        key: &str,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) -> Option<[f32; 4]> {
+        if width == 0 || height == 0 || rgba.len() != (width * height * 4) as usize {
+            return None;
+        }
+        let (final_w, final_h, owned_buf);
+        let src_bytes: &[u8] = if width > MAX_SPRITE_EDGE || height > MAX_SPRITE_EDGE {
+            let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())?;
+            let scale =
+                (MAX_SPRITE_EDGE as f32 / width as f32).min(MAX_SPRITE_EDGE as f32 / height as f32);
+            final_w = ((width as f32 * scale).round() as u32).clamp(1, MAX_SPRITE_EDGE);
+            final_h = ((height as f32 * scale).round() as u32).clamp(1, MAX_SPRITE_EDGE);
+            let resized = image::imageops::resize(&img, final_w, final_h, FilterType::Triangle);
+            owned_buf = resized.into_raw();
+            &owned_buf
+        } else {
+            final_w = width;
+            final_h = height;
+            rgba
+        };
+
+        if let Some(&slot) = self.entries.get(key) {
+            if slot.w == final_w && slot.h == final_h {
+                for row in 0..final_h {
+                    let dst_off = (((slot.y + row) * self.width + slot.x) * 4) as usize;
+                    let src_off = ((row * final_w) * 4) as usize;
+                    let row_bytes = (final_w * 4) as usize;
+                    self.pixels[dst_off..dst_off + row_bytes]
+                        .copy_from_slice(&src_bytes[src_off..src_off + row_bytes]);
+                }
+                self.dirty = true;
+                return Some(slot.uv);
+            }
+        }
+        self.entries.remove(key);
+        self.insert_rgba(key, final_w, final_h, src_bytes)
+    }
+
+    /// Packs a raw straight-RGBA8 bitmap under `key`, downscaling cleanly if larger than `128px`.
     pub fn insert_rgba(
         &mut self,
         key: impl Into<String>,
@@ -116,7 +170,7 @@ impl SpriteAtlas {
     ) -> Option<[f32; 4]> {
         let key_str = key.into();
         if let Some(&existing) = self.entries.get(&key_str) {
-            return Some(existing);
+            return Some(existing.uv);
         }
         if width == 0 || height == 0 || rgba.len() != (width * height * 4) as usize {
             return None;
@@ -125,8 +179,8 @@ impl SpriteAtlas {
         let (final_w, final_h, owned_buf);
         let src_bytes: &[u8] = if width > MAX_SPRITE_EDGE || height > MAX_SPRITE_EDGE {
             let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())?;
-            let scale = (MAX_SPRITE_EDGE as f32 / width as f32)
-                .min(MAX_SPRITE_EDGE as f32 / height as f32);
+            let scale =
+                (MAX_SPRITE_EDGE as f32 / width as f32).min(MAX_SPRITE_EDGE as f32 / height as f32);
             final_w = ((width as f32 * scale).round() as u32).clamp(1, MAX_SPRITE_EDGE);
             final_h = ((height as f32 * scale).round() as u32).clamp(1, MAX_SPRITE_EDGE);
             let resized = image::imageops::resize(&img, final_w, final_h, FilterType::Triangle);
@@ -168,7 +222,16 @@ impl SpriteAtlas {
             (ox + final_w) as f32 / self.width as f32,
             (oy + final_h) as f32 / self.height as f32,
         ];
-        self.entries.insert(key_str, uv);
+        self.entries.insert(
+            key_str,
+            PackedSlot {
+                x: ox,
+                y: oy,
+                w: final_w,
+                h: final_h,
+                uv,
+            },
+        );
         Some(uv)
     }
 
@@ -177,6 +240,22 @@ impl SpriteAtlas {
         let img = image::open(path).ok()?.into_rgba8();
         let (w, h) = img.dimensions();
         self.insert_rgba(key, w, h, img.as_raw())
+    }
+
+    /// Loads bundled Shimeji Cat sprites (`shime1.png`..`shime46.png`) from `assets/sprites/shimeji/`.
+    pub fn load_shimeji_sprites(&mut self, shimeji_dir: &Path) -> usize {
+        let mut loaded = 0usize;
+        for idx in 1..=46u32 {
+            let file = shimeji_dir.join(format!("shime{idx}.png"));
+            if file.is_file()
+                && self
+                    .load_png_file(format!("shimeji:shime{idx}"), &file)
+                    .is_some()
+            {
+                loaded += 1;
+            }
+        }
+        loaded
     }
 
     /// Loads bundled Dino & Kurukuru runner sprites from `assets/sprites/dino/` into `"dino:<stem>"` keys.

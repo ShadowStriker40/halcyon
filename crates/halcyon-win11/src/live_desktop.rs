@@ -415,7 +415,12 @@ impl SystemTelemetryPoller {
         }
         #[cfg(not(windows))]
         {
-            let _ = (&self.prev_idle, &self.prev_kernel, &self.prev_user, &self.initialized);
+            let _ = (
+                &self.prev_idle,
+                &self.prev_kernel,
+                &self.prev_user,
+                &self.initialized,
+            );
             0.0
         }
     }
@@ -425,9 +430,7 @@ fn sample_memory_bytes() -> (u64, u64) {
     #[cfg(windows)]
     {
         use std::mem::{size_of, zeroed};
-        use windows_sys::Win32::System::SystemInformation::{
-            GlobalMemoryStatusEx, MEMORYSTATUSEX,
-        };
+        use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
         // SAFETY: Zero-initialized `MEMORYSTATUSEX` with `dwLength` initialized to struct size.
         let mut mem: MEMORYSTATUSEX = unsafe { zeroed() };
         mem.dwLength = size_of::<MEMORYSTATUSEX>() as u32;
@@ -474,11 +477,7 @@ fn sample_system_disk_used_percent() -> f32 {
 }
 
 fn derive_app_slug_from_title(title: &str) -> String {
-    let tail = title
-        .rsplit(['-', '—', '|'])
-        .next()
-        .unwrap_or(title)
-        .trim();
+    let tail = title.rsplit(['-', '—', '|']).next().unwrap_or(title).trim();
     tail.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() {

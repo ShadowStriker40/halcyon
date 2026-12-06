@@ -121,7 +121,8 @@ impl TimersController {
             self.started_at = None;
         } else {
             if self.remaining_when_paused.is_zero() {
-                self.remaining_when_paused = Duration::from_secs(u64::from(self.total_secs.max(60)));
+                self.remaining_when_paused =
+                    Duration::from_secs(u64::from(self.total_secs.max(60)));
             }
             self.running = true;
             self.started_at = Some(now);

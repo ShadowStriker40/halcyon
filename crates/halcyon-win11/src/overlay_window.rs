@@ -68,6 +68,10 @@ pub enum ShellInputEvent {
     TextChar(char),
     Touchpad(TouchpadGesture),
     ClipboardUpdated,
+    SessionLockChanged {
+        locked: bool,
+    },
+    SystemResumedFromSleep,
     DpiScaleChanged {
         scale: f32,
         new_bounds: PixelRect,
@@ -143,7 +147,9 @@ impl OverlayWindow {
     /// keyboard-interactive focus mode (for Launcher, Notes, Wallhaven Search, and ConPTY Terminal),
     /// automatically saving and restoring the user's previous foreground window (`FocusReturn`).
     pub fn set_keyboard_interactive(&self, interactive: bool) {
-        let prev = self.keyboard_interactive.swap(interactive, Ordering::SeqCst);
+        let prev = self
+            .keyboard_interactive
+            .swap(interactive, Ordering::SeqCst);
         if prev == interactive {
             return;
         }
@@ -273,13 +279,15 @@ impl Drop for OverlayWindow {
         {
             use windows_sys::Win32::Foundation::HWND;
             use windows_sys::Win32::System::DataExchange::RemoveClipboardFormatListener;
+            use windows_sys::Win32::System::RemoteDesktop::WTSUnRegisterSessionNotification;
             use windows_sys::Win32::UI::WindowsAndMessaging::{
                 DestroyWindow, SetWindowLongPtrW, GWLP_USERDATA,
             };
             if self.hwnd_raw != 0 {
                 let hwnd = self.hwnd_raw as HWND;
-                // SAFETY: Unregisters clipboard listener and detaches GWLP_USERDATA prior to `DestroyWindow`.
+                // SAFETY: Unregisters clipboard & session listeners and detaches GWLP_USERDATA prior to `DestroyWindow`.
                 unsafe {
+                    let _ = WTSUnRegisterSessionNotification(hwnd);
                     RemoveClipboardFormatListener(hwnd);
                     SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
                     DestroyWindow(hwnd);
@@ -332,7 +340,9 @@ fn create_win32_overlay(
             wc.lpszClassName = class_name.as_ptr();
             let atom = RegisterClassExW(&wc);
             if atom == 0 {
-                warn!("RegisterClassExW returned 0 for HalcyonLiquidOverlayWnd (may already exist)");
+                warn!(
+                    "RegisterClassExW returned 0 for HalcyonLiquidOverlayWnd (may already exist)"
+                );
             }
         }
     });
@@ -385,12 +395,16 @@ fn create_win32_overlay(
     });
     let ctx_ptr = Box::into_raw(ctx) as usize;
 
-    // SAFETY: Stores `WndProcContext` pointer in `GWLP_USERDATA`, registers clipboard & touchpad
-    // Raw Input listeners, and promotes window without stealing focus.
+    // SAFETY: Stores `WndProcContext` pointer in `GWLP_USERDATA`, registers clipboard, WTS session,
+    // and touchpad Raw Input listeners, and promotes window without stealing focus.
     unsafe {
         use windows_sys::Win32::System::DataExchange::AddClipboardFormatListener;
+        use windows_sys::Win32::System::RemoteDesktop::{
+            WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
+        };
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, ctx_ptr as isize);
         let _ = AddClipboardFormatListener(hwnd);
+        let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
         let _ = crate::touchpad::register_touchpad_raw_input(hwnd);
         SetWindowPos(
             hwnd,
@@ -443,7 +457,13 @@ unsafe extern "system" fn overlay_wnd_proc(
         WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
     };
     const WM_INPUT_MSG: u32 = 0x00FF;
+    const WM_POWERBROADCAST_MSG: u32 = 0x0218;
+    const WM_WTSSESSION_CHANGE_MSG: u32 = 0x02B1;
     const WM_CLIPBOARDUPDATE_MSG: u32 = 0x031D;
+    const WTS_SESSION_LOCK_EVENT: usize = 0x7;
+    const WTS_SESSION_UNLOCK_EVENT: usize = 0x8;
+    const PBT_APMRESUMESUSPEND_EVENT: usize = 0x7;
+    const PBT_APMRESUMEAUTOMATIC_EVENT: usize = 0x12;
 
     let raw_ctx = GetWindowLongPtrW(hwnd, GWLP_USERDATA);
     if raw_ctx == 0 {
@@ -604,6 +624,24 @@ unsafe extern "system" fn overlay_wnd_proc(
                 q.push_back(ShellInputEvent::ClipboardUpdated);
             }
             0
+        }
+        WM_WTSSESSION_CHANGE_MSG => {
+            if wparam == WTS_SESSION_LOCK_EVENT || wparam == WTS_SESSION_UNLOCK_EVENT {
+                if let Ok(mut q) = ctx.events.lock() {
+                    q.push_back(ShellInputEvent::SessionLockChanged {
+                        locked: wparam == WTS_SESSION_LOCK_EVENT,
+                    });
+                }
+            }
+            0
+        }
+        WM_POWERBROADCAST_MSG => {
+            if wparam == PBT_APMRESUMESUSPEND_EVENT || wparam == PBT_APMRESUMEAUTOMATIC_EVENT {
+                if let Ok(mut q) = ctx.events.lock() {
+                    q.push_back(ShellInputEvent::SystemResumedFromSleep);
+                }
+            }
+            1
         }
         WM_INPUT_MSG => {
             if let Ok(mut rec) = ctx.touchpad.lock() {

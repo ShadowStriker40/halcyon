@@ -241,13 +241,7 @@ fn read_hkcu_winlogon_shell() -> Result<Option<String>, Win11Error> {
 
     // SAFETY: Opens HKCU Winlogon key read-only and closes handle unconditionally before returning.
     unsafe {
-        let status = RegOpenKeyExW(
-            HKEY_CURRENT_USER,
-            subkey.as_ptr(),
-            0,
-            KEY_READ,
-            &mut hkey,
-        );
+        let status = RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_READ, &mut hkey);
         if status != ERROR_SUCCESS {
             return Ok(None);
         }

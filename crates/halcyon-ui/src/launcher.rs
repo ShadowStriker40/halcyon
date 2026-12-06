@@ -106,6 +106,10 @@ pub enum LauncherShellCommand {
     ToggleDarkMode,
     CycleOsdStyle,
     CycleWallpaperLayout,
+    RegionScreenshot,
+    RegionOcr,
+    ColorPicker,
+    LockSession,
     ReloadConfig,
     PanicRestore,
 }
@@ -552,20 +556,97 @@ impl LauncherState {
             }
             LauncherMode::Commands => {
                 let q = raw_q.strip_prefix('>').unwrap_or(raw_q).trim();
-                let builtins: [(&str, &str, VectorIcon, LauncherAction); 10] = [
-                    ("Open Top Dashboard", "Dash, Media, Performance, Weather, Notes, Terminal", VectorIcon::Calendar, LauncherAction::RunShellCommand(LauncherShellCommand::OpenDashboard)),
-                    ("Open Developer Terminal (ConPTY)", "Launch interactive PowerShell inside Top Dashboard", VectorIcon::Terminal, LauncherAction::RunShellCommand(LauncherShellCommand::OpenTerminalTab)),
-                    ("Cycle GPU Render Mode", "AutoHybrid -> dGPU -> iGPU -> Split -> LowEnd", VectorIcon::Gpu, LauncherAction::RunShellCommand(LauncherShellCommand::CycleGpuMode)),
-                    ("Cycle Window Tiling Layout", "Floating -> Dwindle -> MasterStack -> Monocle", VectorIcon::LayoutTiling, LauncherAction::RunShellCommand(LauncherShellCommand::CycleWindowLayout)),
-                    ("Cycle OSD Visual Style", "EdgeLiquid -> Pill -> Compact -> Radial -> Card -> Minimal", VectorIcon::VolumeHigh, LauncherAction::RunShellCommand(LauncherShellCommand::CycleOsdStyle)),
-                    ("Cycle Wallpaper Switcher Layout", "BottomStrip -> SlantedCarousel3d -> HexagonalHoneycomb", VectorIcon::Wallpaper, LauncherAction::RunShellCommand(LauncherShellCommand::CycleWallpaperLayout)),
-                    ("Toggle Keep Awake (Caffeine)", "Prevent Windows sleep & screen dim", VectorIcon::KeepAwakeCup, LauncherAction::RunShellCommand(LauncherShellCommand::ToggleKeepAwake)),
-                    ("Toggle Dark / Light Quartz Theme", "Switch Halcyon Liquid Quartz luminance mode", VectorIcon::Palette, LauncherAction::RunShellCommand(LauncherShellCommand::ToggleDarkMode)),
-                    ("Reload config.toml", "Hot-reload configuration and theme palette", VectorIcon::Shortcuts, LauncherAction::RunShellCommand(LauncherShellCommand::ReloadConfig)),
-                    ("Emergency Panic Restore (Ctrl+Shift+Alt+R)", "Restore stock Windows 11 taskbar and exit Halcyon", VectorIcon::Power, LauncherAction::RunShellCommand(LauncherShellCommand::PanicRestore)),
+                let builtins: [(&str, &str, VectorIcon, LauncherAction); 14] = [
+                    (
+                        "Open Top Dashboard",
+                        "Dash, Media, Performance, Weather, Notes, Terminal",
+                        VectorIcon::Calendar,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::OpenDashboard),
+                    ),
+                    (
+                        "Open Developer Terminal (ConPTY)",
+                        "Launch interactive PowerShell inside Top Dashboard",
+                        VectorIcon::Terminal,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::OpenTerminalTab),
+                    ),
+                    (
+                        "Region Screenshot (Win+Shift+S)",
+                        "Snap window or drag region to PNG & clipboard",
+                        VectorIcon::ScreenCapture,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::RegionScreenshot),
+                    ),
+                    (
+                        "Windows Native OCR (Win+Shift+D)",
+                        "Extract text from any screen region via Windows.Media.Ocr",
+                        VectorIcon::OcrText,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::RegionOcr),
+                    ),
+                    (
+                        "Color Picker Loupe (Win+Shift+C)",
+                        "Sample pixel HEX, RGB, and OKLCH with live magnifier",
+                        VectorIcon::Eyedropper,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::ColorPicker),
+                    ),
+                    (
+                        "Lock Session (Windows Hello)",
+                        "Open Halcyon 3-Column Frosted Lock Screen",
+                        VectorIcon::Lock,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::LockSession),
+                    ),
+                    (
+                        "Cycle GPU Render Mode",
+                        "AutoHybrid -> dGPU -> iGPU -> Split -> LowEnd",
+                        VectorIcon::Gpu,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::CycleGpuMode),
+                    ),
+                    (
+                        "Cycle Window Tiling Layout",
+                        "Floating -> Dwindle -> MasterStack -> Monocle",
+                        VectorIcon::LayoutTiling,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::CycleWindowLayout),
+                    ),
+                    (
+                        "Cycle OSD Visual Style",
+                        "EdgeLiquid -> Pill -> Compact -> Radial -> Card -> Minimal",
+                        VectorIcon::VolumeHigh,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::CycleOsdStyle),
+                    ),
+                    (
+                        "Cycle Wallpaper Switcher Layout",
+                        "BottomStrip -> SlantedCarousel3d -> HexagonalHoneycomb",
+                        VectorIcon::Wallpaper,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::CycleWallpaperLayout),
+                    ),
+                    (
+                        "Toggle Keep Awake (Caffeine)",
+                        "Prevent Windows sleep & screen dim",
+                        VectorIcon::KeepAwakeCup,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::ToggleKeepAwake),
+                    ),
+                    (
+                        "Toggle Dark / Light Quartz Theme",
+                        "Switch Halcyon Liquid Quartz luminance mode",
+                        VectorIcon::Palette,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::ToggleDarkMode),
+                    ),
+                    (
+                        "Reload config.toml",
+                        "Hot-reload configuration and theme palette",
+                        VectorIcon::Shortcuts,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::ReloadConfig),
+                    ),
+                    (
+                        "Emergency Panic Restore (Ctrl+Shift+Alt+R)",
+                        "Restore stock Windows 11 taskbar and exit Halcyon",
+                        VectorIcon::Power,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::PanicRestore),
+                    ),
                 ];
                 for (title, sub, icon, act) in builtins {
-                    if q.is_empty() || fuzzy_score(q, title).is_some() || fuzzy_score(q, sub).is_some() {
+                    if q.is_empty()
+                        || fuzzy_score(q, title).is_some()
+                        || fuzzy_score(q, sub).is_some()
+                    {
                         self.cached_rows.push(RenderedResultRow {
                             title: title.to_string(),
                             subtitle: sub.to_string(),
@@ -615,7 +696,11 @@ impl LauncherState {
             }
             LauncherMode::Clipboard => {
                 let q = raw_q.strip_prefix("cb:").unwrap_or(raw_q).trim();
-                for clip in data.clipboard.iter().take(config.max_clipboard_entries.min(12)) {
+                for clip in data
+                    .clipboard
+                    .iter()
+                    .take(config.max_clipboard_entries.min(12))
+                {
                     if q.is_empty() || fuzzy_score(q, &clip.preview).is_some() {
                         self.cached_rows.push(RenderedResultRow {
                             title: clip.preview.clone(),
@@ -634,7 +719,10 @@ impl LauncherState {
                 for entry in search_emoji_catalog(q, 8) {
                     self.cached_rows.push(RenderedResultRow {
                         title: format!("{}   :{}", entry.name, entry.shortcode),
-                        subtitle: format!("Category: {}  |  Glyph: {} (Enter to copy)", entry.category, entry.glyph),
+                        subtitle: format!(
+                            "Category: {}  |  Glyph: {} (Enter to copy)",
+                            entry.category, entry.glyph
+                        ),
                         badge: entry.glyph.to_string(),
                         icon: VectorIcon::Sparkles,
                         swatches: None,
@@ -707,7 +795,10 @@ impl LauncherState {
                 }
                 for &slug in BUILTIN_PRESET_IDS {
                     let pal = builtin_preset(slug, true);
-                    if q.is_empty() || fuzzy_score(q, &pal.name).is_some() || fuzzy_score(q, slug).is_some() {
+                    if q.is_empty()
+                        || fuzzy_score(q, &pal.name).is_some()
+                        || fuzzy_score(q, slug).is_some()
+                    {
                         self.cached_rows.push(RenderedResultRow {
                             title: pal.name,
                             subtitle: format!("Studio Preset ({slug})"),
@@ -735,7 +826,14 @@ impl LauncherState {
 
         // Assign hit-testable rects based on mode & layout.
         if self.mode == LauncherMode::Wallpapers {
-            self.assign_wallpaper_layout_rects(config.wallpaper_layout, dx + pad, content_top, content_w, dh - (content_top - dy) - pad, scale);
+            self.assign_wallpaper_layout_rects(
+                config.wallpaper_layout,
+                dx + pad,
+                content_top,
+                content_w,
+                dh - (content_top - dy) - pad,
+                scale,
+            );
         } else if self.mode == LauncherMode::Windows && config.window_switcher_grid {
             let cols = 2usize;
             let gap = 10.0 * scale;
@@ -1326,7 +1424,10 @@ mod tests {
             }
             let mut draw = UiDrawList::with_capacity(64);
             launcher.emit_draw_primitives(&mut draw, &mut atlas, &palette, &budget, &wp_cfg, 1.0);
-            assert!(draw.len() > 20, "Wallpaper layout {layout:?} rendered too few primitives");
+            assert!(
+                draw.len() > 20,
+                "Wallpaper layout {layout:?} rendered too few primitives"
+            );
         }
     }
 }

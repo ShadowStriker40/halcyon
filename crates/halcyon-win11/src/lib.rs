@@ -22,9 +22,11 @@ pub mod panic_hotkey;
 pub mod power_game;
 pub mod priority_boot;
 pub mod restore_journal;
+pub mod screen_capture;
 pub mod shell_cloak;
 pub mod system_toggles;
 pub mod touchpad;
+pub mod windows_hello;
 pub mod wm_hooks;
 pub mod workarea;
 
@@ -41,9 +43,7 @@ pub use conpty::{
 };
 pub use dwm_thumbnails::{fit_thumbnail_rect, DwmThumbnailManager, DwmThumbnailSlot};
 pub use error::Win11Error;
-pub use icon_cache::{
-    bgra_to_rgba_with_legacy_alpha_fix, ExtractedRgbaIcon, Win32IconExtractor,
-};
+pub use icon_cache::{bgra_to_rgba_with_legacy_alpha_fix, ExtractedRgbaIcon, Win32IconExtractor};
 pub use input_hooks::{GlobalHotkeyAction, GlobalInputHook, KeyChord, WmHotkeyDirection};
 pub use keepawake::{KeepAwakeController, KeepAwakeDuration};
 pub use live_desktop::{
@@ -58,12 +58,18 @@ pub use osd_suppress::{
 };
 pub use overlay_window::{ModifiersState, OverlayWindow, PointerButton, ShellInputEvent};
 pub use panic_hotkey::{PanicWatchdog, PANIC_HOTKEY_ID};
-pub use power_game::{classify_rect_against_monitors, detect_foreground_workload, query_power_source};
+pub use power_game::{
+    classify_rect_against_monitors, detect_foreground_workload, query_power_source,
+};
 pub use priority_boot::{
     configure_fast_boot_process, generate_boot_task_xml, register_boot_task, unregister_boot_task,
     BOOT_TASK_NAME,
 };
 pub use restore_journal::{RestoreJournal, RestoreJournalState, SavedMonitorWorkArea};
+pub use screen_capture::{
+    capture_monitor_rgba, copy_rgba_to_clipboard, launch_visual_lens_with_capture,
+    pack_cf_dib_bytes, recognize_text_winrt_ocr, save_screenshot_and_copy, CapturedFrameRgba,
+};
 pub use shell_cloak::{
     emergency_restore_windows_shell, engage_takeover, launch_file_explorer_window,
     validate_pure_shell_binary, ShellTakeoverReport,
@@ -75,6 +81,11 @@ pub use system_toggles::{
 pub use touchpad::{
     parse_ptp_hid_report_heuristic, TouchpadContactFrame, TouchpadGesture,
     TouchpadGestureRecognizer,
+};
+pub use windows_hello::{
+    execute_session_power_op, format_uptime_secs, query_system_uptime_compact,
+    query_user_idle_seconds, HelloAvailability, HelloVerifyOutcome, SessionPowerOp,
+    WindowsHelloVerifier,
 };
 pub use wm_hooks::{
     apply_window_geometries_batch, enumerate_detailed_windows, inspect_manageable_window,
@@ -188,7 +199,9 @@ mod tests {
 
         ka.enable(KeepAwakeDuration::Minutes(15), t0);
         assert!(ka.is_enabled());
-        assert!(ka.remaining(t0 + Duration::from_secs(60)).unwrap() >= Duration::from_secs(14 * 60));
+        assert!(
+            ka.remaining(t0 + Duration::from_secs(60)).unwrap() >= Duration::from_secs(14 * 60)
+        );
         assert!(!ka.tick(t0 + Duration::from_secs(10 * 60)));
         assert!(ka.is_enabled());
 

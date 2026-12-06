@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-theme
 files: 6
-loc: 1199
+loc: 1243
 ---
 
 # `halcyon-theme` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 1199
 > Pure-Rust OKLCH perceptual color math, wallpaper seed extraction, WCAG AA contrast enforcement, and 14 studio themes for Halcyon
 > **Internal Dependencies:** None (leaf crate)
 > **External Dependencies:** `image`, `serde`, `serde_json`, `thiserror`
-> **Size:** 6 files, 1199 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 6 files, 1243 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -77,7 +77,7 @@ pub fn to_rgba8_gamut_mapped(self) -> Rgba8
 pub fn enforce_wcag_contrast(fg: Rgba8, bg: Rgba8, min_ratio: f32) -> Rgba8
 ```
 
-### `crates/halcyon-theme/src/extractor.rs` (165 LOC)
+### `crates/halcyon-theme/src/extractor.rs` (197 LOC)
 ```rust
 // L12
 pub enum ThemeError {
@@ -107,7 +107,7 @@ pub fn extract_seeds_from_file(path: &Path) -> Result<WallpaperSeeds, ThemeError
 pub fn extract_seeds_from_image(img: &RgbaImage) -> WallpaperSeeds
 ```
 
-### `crates/halcyon-theme/src/lerp.rs` (131 LOC)
+### `crates/halcyon-theme/src/lerp.rs` (135 LOC)
 ```rust
 // L8
 pub fn lerp_oklch_color(from: Rgba8, to: Rgba8, t: f32) -> Rgba8
@@ -115,7 +115,7 @@ pub fn lerp_oklch_color(from: Rgba8, to: Rgba8, t: f32) -> Rgba8
 pub fn lerp_palette(from: &HalcyonPalette, to: &HalcyonPalette, t: f32) -> HalcyonPalette
 ```
 
-### `crates/halcyon-theme/src/lib.rs` (87 LOC)
+### `crates/halcyon-theme/src/lib.rs` (89 LOC)
 ```rust
 // L6
 pub mod color;
@@ -129,7 +129,7 @@ pub mod palette;
 pub mod presets;
 ```
 
-### `crates/halcyon-theme/src/palette.rs` (372 LOC)
+### `crates/halcyon-theme/src/palette.rs` (376 LOC)
 ```rust
 // L10
 pub struct HalcyonPalette {
@@ -162,12 +162,12 @@ pub struct HalcyonPalette {
 pub fn from_seeds(name: impl Into<String>, seeds: WallpaperSeeds, dark_mode: bool) -> Self
 ```
 
-### `crates/halcyon-theme/src/presets.rs` (146 LOC)
+### `crates/halcyon-theme/src/presets.rs` (148 LOC)
 ```rust
 // L11
 pub const BUILTIN_PRESET_IDS: &[&str] = &[
 // L30
 pub fn builtin_preset(id: &str, dark_mode: bool) -> HalcyonPalette
-// L86
+// L88
 pub fn load_scheme_json(path: &Path, dark_mode: bool) -> Result<HalcyonPalette, ThemeError>
 ```

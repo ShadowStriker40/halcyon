@@ -256,7 +256,10 @@ impl BarWidgetKind {
     /// (as opposed to click-only popouts like `clock` calendar or `power`).
     #[must_use]
     pub fn opens_popout_on_hover(&self) -> bool {
-        matches!(self, Self::Greeter | Self::Media | Self::Weather | Self::Github)
+        matches!(
+            self,
+            Self::Greeter | Self::Media | Self::Weather | Self::Github
+        )
     }
 
     /// Returns `true` when the widget can be dragged individually into `TrayOverflow`.
@@ -457,7 +460,8 @@ impl BarState {
 
     /// Advances all Bar springs and popout timers; returns `true` while any animation is active.
     pub fn tick(&mut self, dt_secs: f32, now: Instant, target_ws: u8) -> bool {
-        self.active_ws_spring.set_target(f32::from(target_ws.max(1)));
+        self.active_ws_spring
+            .set_target(f32::from(target_ws.max(1)));
         let ws_moving = self.active_ws_spring.step(dt_secs);
 
         if self
@@ -492,7 +496,11 @@ impl BarState {
 
         let scale = dpi_scale.clamp(1.0, 4.0);
         let thickness = (config.thickness_px * scale).round();
-        let island_margin = if islands_mode { (8.0 * scale).round() } else { 0.0 };
+        let island_margin = if islands_mode {
+            (8.0 * scale).round()
+        } else {
+            0.0
+        };
         let horizontal = matches!(config.edge, ScreenEdge::Top | ScreenEdge::Bottom);
         self.layout.horizontal = horizontal;
 
@@ -567,9 +575,19 @@ impl BarState {
             |items: Vec<(String, BarWidgetKind, f32)>, zone: BarZone, mut cursor: f32| {
                 for (id, kind, span) in items {
                     let (x, y, w, h) = if horizontal {
-                        (cursor, cross_origin + 4.0 * scale, span, (cross_len - 8.0 * scale).max(16.0))
+                        (
+                            cursor,
+                            cross_origin + 4.0 * scale,
+                            span,
+                            (cross_len - 8.0 * scale).max(16.0),
+                        )
                     } else {
-                        (cross_origin + 4.0 * scale, cursor, (cross_len - 8.0 * scale).max(16.0), span)
+                        (
+                            cross_origin + 4.0 * scale,
+                            cursor,
+                            (cross_len - 8.0 * scale).max(16.0),
+                            span,
+                        )
                     };
                     self.layout.widgets.push(LaidOutWidget {
                         id,
@@ -760,7 +778,12 @@ impl BarState {
 
     /// Handles left-click on any Bar widget and returns the corresponding `BarAction`.
     pub fn handle_left_click(&mut self, px: f32, py: f32) -> Option<BarAction> {
-        let widget = self.layout.widgets.iter().find(|w| w.contains(px, py))?.clone();
+        let widget = self
+            .layout
+            .widgets
+            .iter()
+            .find(|w| w.contains(px, py))?
+            .clone();
         match &widget.kind {
             BarWidgetKind::Logo => Some(BarAction::ToggleLauncher),
             BarWidgetKind::LayoutToggle => Some(BarAction::CycleWindowLayout),
@@ -923,7 +946,8 @@ impl BarState {
                 }
                 BarWidgetKind::Clock => {
                     let text_sz = (13.0 * scale).round();
-                    let (tw, th) = atlas.measure_text(FontFace::MonoTabular, &ctx.clock_primary, text_sz);
+                    let (tw, th) =
+                        atlas.measure_text(FontFace::MonoTabular, &ctx.clock_primary, text_sz);
                     atlas.push_text(
                         draw,
                         FontFace::MonoTabular,
@@ -1025,7 +1049,11 @@ impl BarState {
                     }
                 }
                 BarWidgetKind::KeepAwake => {
-                    let tint = if ctx.keep_awake_active { secondary } else { fg_muted };
+                    let tint = if ctx.keep_awake_active {
+                        secondary
+                    } else {
+                        fg_muted
+                    };
                     atlas.push_icon(draw, VectorIcon::KeepAwakeCup, ix, iy, icon_sz, tint);
                 }
                 BarWidgetKind::NotificationsIndicator => {
@@ -1034,12 +1062,17 @@ impl BarState {
                     } else {
                         VectorIcon::Bell
                     };
-                    let tint = if ctx.unread_notifications > 0 { primary } else { fg };
+                    let tint = if ctx.unread_notifications > 0 {
+                        primary
+                    } else {
+                        fg
+                    };
                     atlas.push_icon(draw, icon, ix, iy, icon_sz, tint);
                 }
                 BarWidgetKind::KbLayoutIndicator => {
                     let text_sz = (11.0 * scale).round();
-                    let (tw, th) = atlas.measure_text(FontFace::MonoTabular, &ctx.kb_layout, text_sz);
+                    let (tw, th) =
+                        atlas.measure_text(FontFace::MonoTabular, &ctx.kb_layout, text_sz);
                     atlas.push_text(
                         draw,
                         FontFace::MonoTabular,
@@ -1054,7 +1087,14 @@ impl BarState {
                     atlas.push_icon(draw, sk.icon(), ix, iy, icon_sz, fg);
                 }
                 BarWidgetKind::Power => {
-                    atlas.push_icon(draw, VectorIcon::Power, ix, iy, icon_sz, palette.error.to_f32_array());
+                    atlas.push_icon(
+                        draw,
+                        VectorIcon::Power,
+                        ix,
+                        iy,
+                        icon_sz,
+                        palette.error.to_f32_array(),
+                    );
                 }
                 BarWidgetKind::ShowDesktop => {
                     atlas.push_icon(
@@ -1115,7 +1155,11 @@ impl BarState {
             || py < by - outside_margin
             || py > by + bh + outside_margin;
         if outside {
-            return (BarZone::TrayOverflow, None, [px - 16.0, py - 2.0, 32.0, 4.0]);
+            return (
+                BarZone::TrayOverflow,
+                None,
+                [px - 16.0, py - 2.0, 32.0, 4.0],
+            );
         }
 
         let horizontal = self.layout.horizontal;
@@ -1304,9 +1348,15 @@ fn emit_workspaces_widget(
         };
         let idx = f32::from(i - 1);
         let (dx, dy) = if horizontal {
-            (w.x + idx * step + (step - dot) * 0.5, w.y + (w.h - dot) * 0.5)
+            (
+                w.x + idx * step + (step - dot) * 0.5,
+                w.y + (w.h - dot) * 0.5,
+            )
         } else {
-            (w.x + (w.w - dot) * 0.5, w.y + idx * step + (step - dot) * 0.5)
+            (
+                w.x + (w.w - dot) * 0.5,
+                w.y + idx * step + (step - dot) * 0.5,
+            )
         };
         draw.push_rounded_rect(dx, dy, dot, dot, dot * 0.5, col, 0.0, [0.0; 4], 0.0);
     }
@@ -1330,7 +1380,17 @@ fn emit_workspaces_widget(
             pill_long,
         )
     };
-    draw.push_rounded_rect(px, py, pw, ph, pill_short * 0.5, primary, 0.0, [0.0; 4], 0.0);
+    draw.push_rounded_rect(
+        px,
+        py,
+        pw,
+        ph,
+        pill_short * 0.5,
+        primary,
+        0.0,
+        [0.0; 4],
+        0.0,
+    );
 }
 
 const fn gpu_mode_badge(mode: EffectiveRenderMode) -> &'static str {

@@ -181,11 +181,11 @@ fn run_winrt_notifications_worker(
 ) {
     #[cfg(windows)]
     {
+        use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
         use windows::UI::Notifications::Management::{
             UserNotificationListener, UserNotificationListenerAccessStatus,
         };
         use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds};
-        use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
 
         // SAFETY: Initializes COM MTA for WinRT `UserNotificationListener` on this dedicated worker thread.
         let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
@@ -276,10 +276,8 @@ fn run_winrt_notifications_worker(
                                     }
                                 }
 
-                                let title = lines
-                                    .first()
-                                    .cloned()
-                                    .unwrap_or_else(|| app_name.clone());
+                                let title =
+                                    lines.first().cloned().unwrap_or_else(|| app_name.clone());
                                 let body = if lines.len() > 1 {
                                     lines[1..].join(" — ")
                                 } else {

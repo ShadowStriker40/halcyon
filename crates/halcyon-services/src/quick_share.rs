@@ -129,11 +129,7 @@ impl QuickShareService {
             thread::spawn(move || run_tcp_receiver(l, dir, st, en, run))
         });
 
-        let device_id = format!(
-            "halcyon-{:04x}-{}",
-            tcp_port,
-            std::process::id()
-        );
+        let device_id = format!("halcyon-{:04x}-{}", tcp_port, std::process::id());
         let udp_handle = if tcp_port != 0 {
             let st = Arc::clone(&shared);
             let en = Arc::clone(&enabled_flag);
@@ -185,7 +181,9 @@ impl QuickShareService {
     pub fn peers(&self) -> Vec<QuickSharePeer> {
         let now = Instant::now();
         if let Ok(mut guard) = self.shared.peers.lock() {
-            guard.retain(|_, rec| now.saturating_duration_since(rec.last_seen) < Duration::from_secs(12));
+            guard.retain(|_, rec| {
+                now.saturating_duration_since(rec.last_seen) < Duration::from_secs(12)
+            });
             guard.values().map(|r| r.peer.clone()).collect()
         } else {
             Vec::new()
@@ -233,12 +231,13 @@ impl QuickShareService {
     ) -> Result<String, ServiceError> {
         let clean_name = sanitize_filename(file_name);
         let pin_code = compute_pin_code(sender_name, &clean_name, payload.len() as u64);
-        let mut stream = TcpStream::connect_timeout(&target, Duration::from_secs(5)).map_err(|e| {
-            ServiceError::Io {
-                path: PathBuf::from(target.to_string()),
-                source: e,
-            }
-        })?;
+        let mut stream =
+            TcpStream::connect_timeout(&target, Duration::from_secs(5)).map_err(|e| {
+                ServiceError::Io {
+                    path: PathBuf::from(target.to_string()),
+                    source: e,
+                }
+            })?;
         let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
 
@@ -275,10 +274,12 @@ impl QuickShareService {
             ));
         }
 
-        stream.write_all(payload).map_err(|source| ServiceError::Io {
-            path: PathBuf::from("quick-share-payload"),
-            source,
-        })?;
+        stream
+            .write_all(payload)
+            .map_err(|source| ServiceError::Io {
+                path: PathBuf::from("quick-share-payload"),
+                source,
+            })?;
         let _ = stream.flush();
         Ok(pin_code)
     }

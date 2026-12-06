@@ -180,6 +180,38 @@ impl UiDrawList {
         });
     }
 
+    /// Pushes a Material 3 morphing expressive polar shape (Mode 4: Clover4=0, Squircle=1, Flower8=2, Starburst10=3, Pentagon=4).
+    #[allow(clippy::too_many_arguments)]
+    pub fn push_m3_morph_shape(
+        &mut self,
+        x: f32,
+        y: f32,
+        size: f32,
+        shape_a: u8,
+        shape_b: u8,
+        morph_t: f32,
+        rotation_rad: f32,
+        fill_color: [f32; 4],
+        border_width: f32,
+        border_color: [f32; 4],
+    ) {
+        if size <= 1.0 || fill_color[3] <= 0.001 {
+            return;
+        }
+        self.instances.push(UiInstanceRaw {
+            rect_xywh: [x, y, size, size],
+            uv_xywh: [
+                f32::from(shape_a.min(4)),
+                f32::from(shape_b.min(4)),
+                morph_t.clamp(0.0, 1.0),
+                rotation_rad,
+            ],
+            fill_color,
+            border_color,
+            params: [0.0, border_width, 4.0, 0.0],
+        });
+    }
+
     /// Pushes an anti-aliased horizontal or vertical progress capsule (`value` in `0.0..=1.0`).
     #[allow(clippy::too_many_arguments)]
     pub fn push_progress_bar(
@@ -201,7 +233,17 @@ impl UiDrawList {
         }
         if vertical {
             let fh = (h * p).max(radius * 2.0).min(h);
-            self.push_rounded_rect(x, y + (h - fh), w, fh, radius, fill_color, 0.0, [0.0; 4], 0.0);
+            self.push_rounded_rect(
+                x,
+                y + (h - fh),
+                w,
+                fh,
+                radius,
+                fill_color,
+                0.0,
+                [0.0; 4],
+                0.0,
+            );
         } else {
             let fw = (w * p).max(radius * 2.0).min(w);
             self.push_rounded_rect(x, y, fw, h, radius, fill_color, 0.0, [0.0; 4], 0.0);
@@ -243,17 +285,7 @@ impl UiDrawList {
                 0.0,
             );
             let cap_h = 2.0_f32.min(bh);
-            self.push_rounded_rect(
-                bx,
-                by,
-                bar_w,
-                cap_h,
-                1.0,
-                peak_color,
-                0.0,
-                [0.0; 4],
-                0.0,
-            );
+            self.push_rounded_rect(bx, by, bar_w, cap_h, 1.0, peak_color, 0.0, [0.0; 4], 0.0);
         }
     }
 }

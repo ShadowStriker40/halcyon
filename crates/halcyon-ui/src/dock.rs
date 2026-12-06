@@ -104,7 +104,8 @@ impl DockState {
 
     /// Reconciles `config.pinned_apps` with live Windows 11 `windows`, preserving spring states.
     pub fn sync_windows(&mut self, config: &DockConfig, windows: &[DockWindowSnapshot]) {
-        let mut next: Vec<DockItemState> = Vec::with_capacity(config.pinned_apps.len() + windows.len());
+        let mut next: Vec<DockItemState> =
+            Vec::with_capacity(config.pinned_apps.len() + windows.len());
         let mut claimed = vec![false; windows.len()];
 
         for pinned in &config.pinned_apps {
@@ -216,7 +217,8 @@ impl DockState {
         let horizontal = matches!(config.edge, ScreenEdge::Bottom | ScreenEdge::Top);
 
         // Compute Intellihide dodge zone along the configured edge.
-        let dodge_rect = compute_dodge_rect(screen_w, screen_h, config.edge, thickness + island_margin);
+        let dodge_rect =
+            compute_dodge_rect(screen_w, screen_h, config.edge, thickness + island_margin);
         self.dodging = config.intellihide
             && windows
                 .iter()
@@ -230,17 +232,17 @@ impl DockState {
             self.reveal_active = true;
             self.reveal_deadline = None;
         }
-        if self
-            .unhover_deadline
-            .is_some_and(|deadline| now >= deadline && !self.pointer_in_reach && !self.pointer_over_dock)
-        {
+        if self.unhover_deadline.is_some_and(|deadline| {
+            now >= deadline && !self.pointer_in_reach && !self.pointer_over_dock
+        }) {
             self.reveal_active = false;
             self.unhover_deadline = None;
         }
 
-        let should_show = !fullscreen_active
-            && (!self.dodging || self.reveal_active || self.pointer_over_dock);
-        self.reveal_spring.set_target(if should_show { 1.0 } else { 0.0 });
+        let should_show =
+            !fullscreen_active && (!self.dodging || self.reveal_active || self.pointer_over_dock);
+        self.reveal_spring
+            .set_target(if should_show { 1.0 } else { 0.0 });
         let mut animating = self.reveal_spring.step(dt_secs);
 
         // Compute dock length (content-fitted vs fixed percentage) & scroll clamp.
@@ -250,7 +252,8 @@ impl DockState {
         } else {
             total_slots as f32 * item_size + (total_slots.saturating_sub(1) as f32) * spacing
         };
-        let full_axis = if horizontal { screen_w } else { screen_h } - island_margin * 2.0 - 32.0 * scale;
+        let full_axis =
+            if horizontal { screen_w } else { screen_h } - island_margin * 2.0 - 32.0 * scale;
         let target_len = match self.fixed_length_percent {
             Some(pct) => (full_axis * (pct.clamp(10.0, 100.0) / 100.0)).round(),
             None => (content_span + padding * 2.0).min(full_axis),
@@ -291,10 +294,17 @@ impl DockState {
         };
 
         // Lay out Launcher icon + Dock items and apply exact raised-cosine magnification.
-        let mut cursor = (if horizontal { self.dock_rect[0] } else { self.dock_rect[1] })
-            + padding
+        let mut cursor = (if horizontal {
+            self.dock_rect[0]
+        } else {
+            self.dock_rect[1]
+        }) + padding
             - self.scroll_offset;
-        let cross = (if horizontal { self.dock_rect[1] } else { self.dock_rect[0] }) + padding;
+        let cross = (if horizontal {
+            self.dock_rect[1]
+        } else {
+            self.dock_rect[0]
+        }) + padding;
 
         if self.show_launcher_icon {
             self.launcher_rect = Some(if horizontal {
@@ -326,12 +336,7 @@ impl DockState {
                         self.hovered_index = Some(idx);
                     }
                     compute_raised_cosine_magnification(
-                        cpos,
-                        item_start,
-                        item_end,
-                        item_size,
-                        spacing,
-                        max_mag,
+                        cpos, item_start, item_end, item_size, spacing, max_mag,
                     )
                 }
                 Some(cpos) => {
@@ -351,10 +356,20 @@ impl DockState {
             let shift = (drawn - item_size) * 0.5;
 
             item.rect = match config.edge {
-                ScreenEdge::Bottom => [item_start - shift, cross - (drawn - item_size), drawn, drawn],
+                ScreenEdge::Bottom => [
+                    item_start - shift,
+                    cross - (drawn - item_size),
+                    drawn,
+                    drawn,
+                ],
                 ScreenEdge::Top => [item_start - shift, cross, drawn, drawn],
                 ScreenEdge::Left => [cross, item_start - shift, drawn, drawn],
-                ScreenEdge::Right => [cross - (drawn - item_size), item_start - shift, drawn, drawn],
+                ScreenEdge::Right => [
+                    cross - (drawn - item_size),
+                    item_start - shift,
+                    drawn,
+                    drawn,
+                ],
             };
 
             cursor += item_size + spacing;
@@ -383,14 +398,11 @@ impl DockState {
         };
 
         let [dx, dy, dw, dh] = self.dock_rect;
-        let over_dock = dw > 1.0
-            && dh > 1.0
-            && px >= dx
-            && px <= dx + dw
-            && py >= dy
-            && py <= dy + dh;
+        let over_dock =
+            dw > 1.0 && dh > 1.0 && px >= dx && px <= dx + dw && py >= dy && py <= dy + dh;
 
-        let changed = in_reach != self.pointer_in_reach || over_dock != self.pointer_over_dock || over_dock;
+        let changed =
+            in_reach != self.pointer_in_reach || over_dock != self.pointer_over_dock || over_dock;
         self.pointer_in_reach = in_reach;
         self.pointer_over_dock = over_dock;
 
@@ -615,7 +627,17 @@ impl DockState {
                     ScreenEdge::Top => iy - pip_h - 3.0 * scale,
                     ScreenEdge::Left | ScreenEdge::Right => iy + ih - pip_h - 2.0 * scale,
                 };
-                draw.push_rounded_rect(pip_x, pip_y, pip_w, pip_h, pip_h * 0.5, pip_col, 0.0, [0.0; 4], 0.0);
+                draw.push_rounded_rect(
+                    pip_x,
+                    pip_y,
+                    pip_w,
+                    pip_h,
+                    pip_h * 0.5,
+                    pip_col,
+                    0.0,
+                    [0.0; 4],
+                    0.0,
+                );
             }
         }
     }

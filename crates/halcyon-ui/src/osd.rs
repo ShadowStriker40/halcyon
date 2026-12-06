@@ -100,7 +100,8 @@ impl OsdState {
         self.reveal_spring.set_target(1.0);
         self.value_spring
             .set_target(if muted { 0.0 } else { self.value });
-        self.hide_deadline = Some(now + Duration::from_millis(u64::from(config.hide_delay_ms.max(400))));
+        self.hide_deadline =
+            Some(now + Duration::from_millis(u64::from(config.hide_delay_ms.max(400))));
     }
 
     /// Returns `true` when the OSD is visually present on screen (including exit animation).
@@ -312,7 +313,10 @@ impl OsdState {
         } else {
             with_alpha(palette.primary.to_f32_array(), alpha)
         };
-        let track = with_alpha(palette.surface_container_highest.to_f32_array(), 0.85 * alpha);
+        let track = with_alpha(
+            palette.surface_container_highest.to_f32_array(),
+            0.85 * alpha,
+        );
         let card_bg = with_alpha(palette.surface_container_high.to_f32_array(), 0.94 * alpha);
         let border = with_alpha(palette.outline_variant.to_f32_array(), 0.85 * alpha);
         let fg = with_alpha(palette.on_surface.to_f32_array(), alpha);
@@ -665,7 +669,10 @@ mod tests {
             assert!(osd.is_rendered());
             let mut draw = UiDrawList::with_capacity(32);
             osd.emit_draw_primitives(&mut draw, &mut atlas, &palette, &budget, &cfg, 1.0);
-            assert!(!draw.is_empty(), "OSD style {style:?} produced zero primitives");
+            assert!(
+                !draw.is_empty(),
+                "OSD style {style:?} produced zero primitives"
+            );
 
             // After hide_delay_ms + spring settle, OSD must hide cleanly.
             for step in 0..80 {
@@ -680,7 +687,10 @@ mod tests {
                     8.0,
                 );
             }
-            assert!(!osd.is_rendered(), "OSD style {style:?} failed to auto-hide");
+            assert!(
+                !osd.is_rendered(),
+                "OSD style {style:?} failed to auto-hide"
+            );
         }
     }
 }

@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-gpu
 files: 4
-loc: 795
+loc: 801
 ---
 
 # `halcyon-gpu` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 795
 > 6-mode Adaptive Multi-GPU & Power Governor (AutoHybrid, dGPU, iGPU, SplitHybrid, LowEndFeatherweight, Gaming, DC Battery) and 0-FPS idle pacer
 > **Internal Dependencies:** [[halcyon-config]]
 > **External Dependencies:** `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 4 files, 795 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 4 files, 801 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -182,7 +182,7 @@ pub fn set_workload(&mut self, workload: WorkloadState)
 pub fn evaluate(&self) -> RenderBudget
 ```
 
-### `crates/halcyon-gpu/src/lib.rs` (136 LOC)
+### `crates/halcyon-gpu/src/lib.rs` (142 LOC)
 ```rust
 // L5
 pub mod adapter;

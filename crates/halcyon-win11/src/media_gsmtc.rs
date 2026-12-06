@@ -132,7 +132,9 @@ fn run_gsmtc_worker(
                     let is_playing = session
                         .GetPlaybackInfo()
                         .and_then(|info| info.PlaybackStatus())
-                        .map(|st| st == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
+                        .map(|st| {
+                            st == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing
+                        })
                         .unwrap_or(false);
                     let (position_secs, duration_secs) = session
                         .GetTimelineProperties()

@@ -118,7 +118,8 @@ impl SpectrumAnalyzer {
             *slot = Complex::new(s * self.window[i], 0.0);
         }
 
-        self.fft.process_with_scratch(&mut self.buffer, &mut self.scratch);
+        self.fft
+            .process_with_scratch(&mut self.buffer, &mut self.scratch);
 
         let nyquist_bins = self.fft_size / 2;
         let min_hz = 40.0_f32;

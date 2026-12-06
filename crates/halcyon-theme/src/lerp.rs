@@ -56,7 +56,11 @@ pub fn lerp_palette(from: &HalcyonPalette, to: &HalcyonPalette, t: f32) -> Halcy
 
     HalcyonPalette {
         name: to.name.clone(),
-        dark_mode: if t < 0.5 { from.dark_mode } else { to.dark_mode },
+        dark_mode: if t < 0.5 {
+            from.dark_mode
+        } else {
+            to.dark_mode
+        },
         background: lerp_oklch_color(from.background, to.background, t),
         surface: lerp_oklch_color(from.surface, to.surface, t),
         surface_dim: lerp_oklch_color(from.surface_dim, to.surface_dim, t),

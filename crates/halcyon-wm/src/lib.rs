@@ -20,10 +20,7 @@ pub enum WindowPlacement {
     /// Managed by the workspace's active tiling layout.
     Tiled,
     /// Detached and floating persistently (including via `Ctrl+Drag` Tear-Off).
-    Floating {
-        rect: PixelRect,
-        torn_off: bool,
-    },
+    Floating { rect: PixelRect, torn_off: bool },
     /// Temporarily minimized.
     Minimized,
 }
@@ -197,7 +194,10 @@ impl WorkspaceManager {
             let ws_idx = self.active_workspace;
             for win in self.windows.values_mut() {
                 if win.workspace == ws_idx {
-                    if let WindowPlacement::Floating { torn_off: false, .. } = win.placement {
+                    if let WindowPlacement::Floating {
+                        torn_off: false, ..
+                    } = win.placement
+                    {
                         win.placement = WindowPlacement::Tiled;
                     }
                 }
@@ -405,7 +405,11 @@ impl WorkspaceManager {
     }
 
     /// Toggles `id` between Tiled and persistent Floating placement (`Win+F` / Window Inspector).
-    pub fn toggle_float(&mut self, id: WindowId, fallback_rect: PixelRect) -> Option<WindowPlacement> {
+    pub fn toggle_float(
+        &mut self,
+        id: WindowId,
+        fallback_rect: PixelRect,
+    ) -> Option<WindowPlacement> {
         let win = self.windows.get_mut(&id)?;
         win.placement = match win.placement {
             WindowPlacement::Tiled => WindowPlacement::Floating {
@@ -496,7 +500,9 @@ impl WorkspaceManager {
                         None
                     }
                 });
-                if let (Some(other_id), Some(ws)) = (swap_target, self.workspaces.get_mut(&current.1)) {
+                if let (Some(other_id), Some(ws)) =
+                    (swap_target, self.workspaces.get_mut(&current.1))
+                {
                     let pos_a = ws.window_order.iter().position(|&w| w == id);
                     let pos_b = ws.window_order.iter().position(|&w| w == other_id);
                     if let (Some(a), Some(b)) = (pos_a, pos_b) {
@@ -506,7 +512,9 @@ impl WorkspaceManager {
                 DragResolution::SwappedOrReflowed
             }
             WindowPlacement::Floating { torn_off, .. } => {
-                let ws_layout = self.workspace_layout(current.1).unwrap_or(WindowLayoutMode::Floating);
+                let ws_layout = self
+                    .workspace_layout(current.1)
+                    .unwrap_or(WindowLayoutMode::Floating);
                 let near_edge = (final_rect.left - workarea.left).abs() <= 28
                     || (workarea.right - final_rect.right).abs() <= 28
                     || (final_rect.top - workarea.top).abs() <= 28;
@@ -531,7 +539,11 @@ impl WorkspaceManager {
     }
 
     /// Moves focus spatially (`Left`/`Right`/`Up`/`Down`) to the nearest window on the active workspace.
-    pub fn focus_direction(&mut self, dir: FocusDirection, workarea: PixelRect) -> Option<WindowId> {
+    pub fn focus_direction(
+        &mut self,
+        dir: FocusDirection,
+        workarea: PixelRect,
+    ) -> Option<WindowId> {
         let layout = self.compute_active_layout(workarea);
         if layout.len() <= 1 {
             return layout.first().map(|u| u.id);
@@ -799,10 +811,18 @@ mod tests {
         );
 
         let after_tear = wm.compute_active_layout(workarea);
-        let w2 = after_tear.iter().find(|u| u.id == WindowId(2)).unwrap().rect;
+        let w2 = after_tear
+            .iter()
+            .find(|u| u.id == WindowId(2))
+            .unwrap()
+            .rect;
         assert_eq!(w2, custom_drop, "torn-off window must stay where dropped");
 
-        let w3 = after_tear.iter().find(|u| u.id == WindowId(3)).unwrap().rect;
+        let w3 = after_tear
+            .iter()
+            .find(|u| u.id == WindowId(3))
+            .unwrap()
+            .rect;
         assert_eq!(w3.height(), 1060, "remaining tiled windows reflow cleanly");
 
         // Edge-drop re-tiles torn-off window smoothly.
@@ -817,12 +837,34 @@ mod tests {
     fn directional_focus_workspace_partition_and_auto_float_rules() {
         let mut wm = WorkspaceManager::new(9, WindowLayoutMode::MasterStack, 8, 8);
         let wa = PixelRect::new(0, 0, 1920, 1080);
-        wm.add_window_detailed(WindowId(10), "Left", "code.exe", "Chrome_WidgetWin_1", 100, wa, false);
-        wm.add_window_detailed(WindowId(20), "Right", "wt.exe", "CASCADIA_HOSTING_WINDOW_CLASS", 101, wa, false);
+        wm.add_window_detailed(
+            WindowId(10),
+            "Left",
+            "code.exe",
+            "Chrome_WidgetWin_1",
+            100,
+            wa,
+            false,
+        );
+        wm.add_window_detailed(
+            WindowId(20),
+            "Right",
+            "wt.exe",
+            "CASCADIA_HOSTING_WINDOW_CLASS",
+            101,
+            wa,
+            false,
+        );
         wm.set_focused(WindowId(10));
 
-        assert_eq!(wm.focus_direction(FocusDirection::Right, wa), Some(WindowId(20)));
-        assert_eq!(wm.focus_direction(FocusDirection::Left, wa), Some(WindowId(10)));
+        assert_eq!(
+            wm.focus_direction(FocusDirection::Right, wa),
+            Some(WindowId(20))
+        );
+        assert_eq!(
+            wm.focus_direction(FocusDirection::Left, wa),
+            Some(WindowId(10))
+        );
 
         assert!(wm.move_window_to_workspace(WindowId(20), 2));
         assert_eq!(wm.occupied_workspaces_mask(), 0b11);
@@ -838,9 +880,27 @@ mod tests {
 
         // Auto-float rules catch Win32 dialogs, non-resizable windows, and configured process rules.
         let rules = vec!["steam.exe".to_string(), "calculator".to_string()];
-        assert!(should_auto_float("#32770", "explorer.exe", false, true, &rules));
+        assert!(should_auto_float(
+            "#32770",
+            "explorer.exe",
+            false,
+            true,
+            &rules
+        ));
         assert!(should_auto_float("App", "calc.exe", false, false, &rules));
-        assert!(should_auto_float("SDL_app", "steam.exe", false, true, &rules));
-        assert!(!should_auto_float("Chrome_WidgetWin_1", "code.exe", false, true, &rules));
+        assert!(should_auto_float(
+            "SDL_app",
+            "steam.exe",
+            false,
+            true,
+            &rules
+        ));
+        assert!(!should_auto_float(
+            "Chrome_WidgetWin_1",
+            "code.exe",
+            false,
+            true,
+            &rules
+        ));
     }
 }

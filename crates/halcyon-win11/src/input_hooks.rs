@@ -36,6 +36,12 @@ pub enum GlobalHotkeyAction {
     MoveWindowToWorkspace(u8),
     ToggleFocusedFloat,
     FocusWindowDirection(WmHotkeyDirection),
+    TriggerScreenshot,
+    TriggerOcrCapture,
+    TriggerVisualLens,
+    TriggerColorPicker,
+    ToggleScreenRecord,
+    LockScreen,
     VolumeChanged,
     MediaKeyPressed,
     CapsLockToggled,
@@ -143,6 +149,27 @@ impl HookBindingTable {
                 cfg.toggle_float.as_str(),
                 GlobalHotkeyAction::ToggleFocusedFloat,
             ),
+            (
+                cfg.screenshot.as_str(),
+                GlobalHotkeyAction::TriggerScreenshot,
+            ),
+            (
+                cfg.ocr_capture.as_str(),
+                GlobalHotkeyAction::TriggerOcrCapture,
+            ),
+            (
+                cfg.visual_lens.as_str(),
+                GlobalHotkeyAction::TriggerVisualLens,
+            ),
+            (
+                cfg.color_picker.as_str(),
+                GlobalHotkeyAction::TriggerColorPicker,
+            ),
+            (
+                cfg.screen_record.as_str(),
+                GlobalHotkeyAction::ToggleScreenRecord,
+            ),
+            (cfg.lock_screen.as_str(), GlobalHotkeyAction::LockScreen),
         ];
         for (spec, action) in pairs {
             if let Some(chord) = KeyChord::parse(spec) {
@@ -199,6 +226,7 @@ impl HookBindingTable {
 struct SharedHookState {
     bindings: HookBindingTable,
     queue: Arc<Mutex<VecDeque<GlobalHotkeyAction>>>,
+    session_locked: Arc<AtomicBool>,
     win_solo_armed: AtomicBool,
     win_left_down: AtomicBool,
     win_right_down: AtomicBool,
@@ -210,6 +238,7 @@ static ACTIVE_HOOK_STATE: Mutex<Option<Arc<SharedHookState>>> = Mutex::new(None)
 /// Background Win32 `WH_KEYBOARD_LL` hotkey hook pumping actions into a thread-safe queue.
 pub struct GlobalInputHook {
     queue: Arc<Mutex<VecDeque<GlobalHotkeyAction>>>,
+    session_locked: Arc<AtomicBool>,
     thread_id: Arc<AtomicU32>,
     handle: Option<JoinHandle<()>>,
 }
@@ -219,15 +248,17 @@ impl GlobalInputHook {
     #[must_use]
     pub fn spawn(shortcuts: &ShortcutsConfig) -> Self {
         let queue = Arc::new(Mutex::new(VecDeque::new()));
+        let session_locked = Arc::new(AtomicBool::new(false));
         let thread_id = Arc::new(AtomicU32::new(0));
         let bindings = HookBindingTable::from_config(shortcuts);
 
         #[cfg(windows)]
         let handle = {
             let q = Arc::clone(&queue);
+            let locked = Arc::clone(&session_locked);
             let tid = Arc::clone(&thread_id);
             Some(thread::spawn(move || {
-                run_keyboard_hook_loop(bindings, q, tid);
+                run_keyboard_hook_loop(bindings, q, locked, tid);
             }))
         };
 
@@ -239,9 +270,16 @@ impl GlobalInputHook {
 
         Self {
             queue,
+            session_locked,
             thread_id,
             handle,
         }
+    }
+
+    /// Toggles Lock Screen hotkey isolation (blocks desktop/task switching while always preserving
+    /// `Ctrl + Shift + Alt + R` Panic Restore).
+    pub fn set_session_locked(&self, locked: bool) {
+        self.session_locked.store(locked, Ordering::SeqCst);
     }
 
     /// Drains all newly intercepted global shortcut actions non-blockingly.
@@ -279,6 +317,7 @@ impl Drop for GlobalInputHook {
 fn run_keyboard_hook_loop(
     bindings: HookBindingTable,
     queue: Arc<Mutex<VecDeque<GlobalHotkeyAction>>>,
+    session_locked: Arc<AtomicBool>,
     thread_id: Arc<AtomicU32>,
 ) {
     use std::mem::zeroed;
@@ -293,6 +332,7 @@ fn run_keyboard_hook_loop(
     let state = Arc::new(SharedHookState {
         bindings,
         queue,
+        session_locked,
         win_solo_armed: AtomicBool::new(false),
         win_left_down: AtomicBool::new(false),
         win_right_down: AtomicBool::new(false),
@@ -372,6 +412,18 @@ unsafe extern "system" fn low_level_keyboard_proc(
     let is_down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
     let is_up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
 
+    // While Halcyon's 3-Column Lock Screen is active, block desktop/task-switching chords
+    // (Ctrl + Shift + Alt + R Panic Restore has already passed through unconditionally above).
+    if state.session_locked.load(Ordering::Relaxed) {
+        let is_win_key = vk == VK_LWIN || vk == VK_RWIN;
+        let is_task_switch =
+            (alt && (vk == 0x09 || vk == 0x1B || vk == 0x73)) || (ctrl && vk == 0x1B) || is_win_key;
+        if is_task_switch {
+            return 1;
+        }
+        return CallNextHookEx(null_mut(), code, wparam, lparam);
+    }
+
     // Track left/right Windows key state for solo-tap masking without breaking Win+E / Win+R.
     if vk == VK_LWIN || vk == VK_RWIN {
         if is_down {
@@ -405,8 +457,8 @@ unsafe extern "system" fn low_level_keyboard_proc(
         return CallNextHookEx(null_mut(), code, wparam, lparam);
     }
 
-    let win_held = state.win_left_down.load(Ordering::Relaxed)
-        || state.win_right_down.load(Ordering::Relaxed);
+    let win_held =
+        state.win_left_down.load(Ordering::Relaxed) || state.win_right_down.load(Ordering::Relaxed);
 
     if is_down {
         if win_held {

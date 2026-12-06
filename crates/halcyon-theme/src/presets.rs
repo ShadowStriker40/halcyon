@@ -41,7 +41,9 @@ pub fn builtin_preset(id: &str, dark_mode: bool) -> HalcyonPalette {
         "kanagawa" => ("Kanagawa", "#7E9CD8", "#957FB8", "#DCA561"),
         "onedark" => ("OneDark", "#61AFEF", "#C678DD", "#98C379"),
         "solarized-dark" | "solarized" => ("Solarized Dark", "#268BD2", "#2AA198", "#B58900"),
-        "monochrome-obsidian" | "monochrome" => ("Monochrome Obsidian", "#D6DCE6", "#A4B0C2", "#E2E8F0"),
+        "monochrome-obsidian" | "monochrome" => {
+            ("Monochrome Obsidian", "#D6DCE6", "#A4B0C2", "#E2E8F0")
+        }
         "cyberpunk-neon" | "cyberpunk" => ("Cyberpunk Neon", "#FF4FD8", "#38BDF8", "#FACC15"),
         _ => ("Halcyon Quartz", "#7CC4FA", "#E5B567", "#6EE7B7"),
     };

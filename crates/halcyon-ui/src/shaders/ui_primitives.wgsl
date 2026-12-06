@@ -20,7 +20,7 @@ struct InstanceIn {
     @location(1) uv_xywh: vec4<f32>,
     @location(2) fill_color: vec4<f32>,
     @location(3) border_color: vec4<f32>,
-    // x = corner_radius_px, y = border_width_px, z = mode (0=rect, 1=ring, 2=glyph_atlas, 3=rgba_sprite), w = shadow_blur_px
+    // x = corner_radius_px, y = border_width_px, z = mode (0=rect, 1=ring, 2=glyph_atlas, 3=rgba_sprite, 4=m3_shape), w = shadow_blur_px
     @location(4) params: vec4<f32>,
 };
 
@@ -72,9 +72,57 @@ fn sd_rounded_rect(p: vec2<f32>, half_size: vec2<f32>, radius: f32) -> f32 {
     return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - r;
 }
 
+fn eval_m3_polar_radius(theta: f32, shape_id: f32) -> f32 {
+    let id = i32(round(shape_id));
+    if id == 1 {
+        let c4 = pow(abs(cos(theta)), 4.0);
+        let s4 = pow(abs(sin(theta)), 4.0);
+        return 0.88 * pow(max(c4 + s4, 0.0001), -0.25);
+    }
+    if id == 2 {
+        return 0.82 + 0.14 * cos(8.0 * theta);
+    }
+    if id == 3 {
+        return 0.78 + 0.16 * abs(cos(5.0 * theta));
+    }
+    if id == 4 {
+        let sector = 1.25663706;
+        let half_sec = 0.62831853;
+        let a = theta + 1.5707963;
+        let wrapped = a - sector * floor(a / sector) - half_sec;
+        let poly = 0.80901699 / max(cos(wrapped), 0.35);
+        return mix(poly * 0.88, 0.88, 0.18);
+    }
+    return 0.80 + 0.17 * cos(4.0 * theta);
+}
+
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let mode = in.params.z;
+
+    // Mode 4: Material 3 morphing expressive polar shape (Clover4, Squircle, Flower8, Starburst10, Pentagon).
+    if mode > 3.5 {
+        let r_px = max(min(in.half_size.x, in.half_size.y), 1.0);
+        let p = in.local_px / r_px;
+        let theta = atan2(p.y, p.x) + in.ring_data.w;
+        let ra = eval_m3_polar_radius(theta, in.ring_data.x);
+        let rb = eval_m3_polar_radius(theta, in.ring_data.y);
+        let target_r = mix(ra, rb, clamp(in.ring_data.z, 0.0, 1.0));
+        let d = (length(p) - target_r) * r_px;
+        let aa = 0.85;
+        let cov = 1.0 - smoothstep(-aa, aa, d);
+        if cov <= 0.002 {
+            discard;
+        }
+        let bw = in.params.y;
+        let border_mix = select(0.0, smoothstep(-bw - aa, -bw + aa, d), bw > 0.05);
+        let col = mix(in.fill_color, in.border_color, border_mix * in.border_color.a);
+        let alpha = cov * col.a;
+        if alpha <= 0.002 {
+            discard;
+        }
+        return vec4<f32>(col.rgb * alpha, alpha);
+    }
 
     // Mode 3: Full-color RGBA8 native app icon or game sprite quad from SpriteAtlas.
     if mode > 2.5 {

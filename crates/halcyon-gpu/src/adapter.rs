@@ -204,14 +204,13 @@ pub fn select_adapters(
 
     // Hard DC battery / Gaming override: prefer iGPU so dGPU stays asleep.
     if forbid_dgpu_wakeup {
-        let chosen = first_igpu
-            .or(first_hw)
-            .unwrap_or(fallback);
+        let chosen = first_igpu.or(first_hw).unwrap_or(fallback);
         return Ok(AdapterSelection {
             present_adapter: chosen,
             compute_adapter: None,
-            rationale: "dGPU wakeup forbidden by active power/gaming policy; pinned to iGPU/fallback"
-                .to_string(),
+            rationale:
+                "dGPU wakeup forbidden by active power/gaming policy; pinned to iGPU/fallback"
+                    .to_string(),
         });
     }
 
@@ -262,8 +261,9 @@ pub fn select_adapters(
             Ok(AdapterSelection {
                 present_adapter: chosen,
                 compute_adapter: None,
-                rationale: "LowEndFeatherweight: lowest-power DX12/WARP adapter with zero blur passes"
-                    .to_string(),
+                rationale:
+                    "LowEndFeatherweight: lowest-power DX12/WARP adapter with zero blur passes"
+                        .to_string(),
             })
         }
     }

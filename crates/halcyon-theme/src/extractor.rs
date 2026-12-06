@@ -112,26 +112,55 @@ pub fn extract_seeds_from_image(img: &RgbaImage) -> WallpaperSeeds {
 
     let primary = scored
         .first()
-        .map(|&(idx, _)| bucket_mean_oklch(idx, &bucket_count, &bucket_l, &bucket_c, &bucket_sin, &bucket_cos))
+        .map(|&(idx, _)| {
+            bucket_mean_oklch(
+                idx,
+                &bucket_count,
+                &bucket_l,
+                &bucket_c,
+                &bucket_sin,
+                &bucket_cos,
+            )
+        })
         .unwrap_or_else(|| Oklch::new(0.78, 0.11, 232.0)); // Halcyon Celeste fallback
 
     // Pick secondary from a distinct hue bucket >= 35 deg away, or synthesize harmonious +32 deg shift.
     let secondary = scored
         .iter()
         .skip(1)
-        .map(|&(idx, _)| bucket_mean_oklch(idx, &bucket_count, &bucket_l, &bucket_c, &bucket_sin, &bucket_cos))
+        .map(|&(idx, _)| {
+            bucket_mean_oklch(
+                idx,
+                &bucket_count,
+                &bucket_l,
+                &bucket_c,
+                &bucket_sin,
+                &bucket_cos,
+            )
+        })
         .find(|cand| angular_distance(cand.h, primary.h) >= 35.0)
         .unwrap_or_else(|| Oklch::new(primary.l, (primary.c * 0.72).max(0.05), primary.h + 32.0));
 
     let tertiary = scored
         .iter()
         .skip(1)
-        .map(|&(idx, _)| bucket_mean_oklch(idx, &bucket_count, &bucket_l, &bucket_c, &bucket_sin, &bucket_cos))
+        .map(|&(idx, _)| {
+            bucket_mean_oklch(
+                idx,
+                &bucket_count,
+                &bucket_l,
+                &bucket_c,
+                &bucket_sin,
+                &bucket_cos,
+            )
+        })
         .find(|cand| {
             angular_distance(cand.h, primary.h) >= 70.0
                 && angular_distance(cand.h, secondary.h) >= 40.0
         })
-        .unwrap_or_else(|| Oklch::new(0.76, (primary.c * 0.9).clamp(0.07, 0.16), primary.h + 150.0));
+        .unwrap_or_else(|| {
+            Oklch::new(0.76, (primary.c * 0.9).clamp(0.07, 0.16), primary.h + 150.0)
+        });
 
     WallpaperSeeds {
         primary,
@@ -150,7 +179,10 @@ fn bucket_mean_oklch(
     sum_cos: &[f32; 36],
 ) -> Oklch {
     let n = counts[idx].max(1) as f32;
-    let h = sum_sin[idx].atan2(sum_cos[idx]).to_degrees().rem_euclid(360.0);
+    let h = sum_sin[idx]
+        .atan2(sum_cos[idx])
+        .to_degrees()
+        .rem_euclid(360.0);
     Oklch::new(sum_l[idx] / n, sum_c[idx] / n, h)
 }
 

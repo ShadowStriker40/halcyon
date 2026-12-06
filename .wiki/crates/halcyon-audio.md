@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-audio
 files: 2
-loc: 506
+loc: 507
 ---
 
 # `halcyon-audio` — Public API & Symbol Card
@@ -12,11 +12,11 @@ loc: 506
 > Logarithmic FFT Cava-grade audio spectrum analyzer, BeatTracker, CoreAudio mixer contracts, and UI soundscape engine
 > **Internal Dependencies:** None (leaf crate)
 > **External Dependencies:** `rustfft`, `serde`, `tracing`
-> **Size:** 2 files, 506 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 2 files, 507 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
-### `crates/halcyon-audio/src/lib.rs` (241 LOC)
+### `crates/halcyon-audio/src/lib.rs` (242 LOC)
 ```rust
 // L11
 pub mod sfx;
@@ -54,13 +54,13 @@ pub struct SpectrumAnalyzer {
 pub fn new( fft_size: usize, sample_rate: f32, bar_count: usize, sensitivity: f32, gravity: f32, ) -> Self
 // L114
 pub fn process_pcm(&mut self, samples: &[f32]) -> SpectrumFrame
-// L174
+// L175
 pub const fn bar_count(&self) -> usize {
   self.bar_count
 }
-// L179
+// L180
 pub fn reconfigure(&mut self, bar_count: usize, sensitivity: f32, gravity: f32)
-// L191
+// L192
 pub fn decay_step(&mut self) -> SpectrumFrame
 ```
 

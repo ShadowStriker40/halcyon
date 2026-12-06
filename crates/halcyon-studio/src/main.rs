@@ -19,6 +19,7 @@ use halcyon_ui::{move_widget_in_config, BarWidgetKind, BarZone};
 use halcyon_win11::{
     discover_installed_apps, emergency_restore_windows_shell, enumerate_monitors,
     query_power_source, register_boot_task, unregister_boot_task, RestoreJournal,
+    WindowsHelloVerifier,
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -207,6 +208,38 @@ enum Command {
         #[arg(long)]
         allow_tools: Option<bool>,
     },
+    /// Configure Wave 5 desktop immersion modules (Clock, Depth Layer, Floating Lyrics, Visualizer, M3 Shapes, Shimeji, Bad Apple).
+    ConfigureBackground {
+        #[arg(long)]
+        desktop_clock: Option<bool>,
+        #[arg(long)]
+        depth_clock: Option<bool>,
+        #[arg(long)]
+        floating_lyrics: Option<bool>,
+        #[arg(long)]
+        edge_visualizer: Option<bool>,
+        #[arg(long)]
+        m3_shapes: Option<bool>,
+        #[arg(long)]
+        shimeji: Option<bool>,
+        #[arg(long)]
+        bad_apple: Option<bool>,
+        #[arg(long)]
+        video_wallpapers: Option<bool>,
+    },
+    /// Configure Wave 5 3-Column Frosted Windows Hello Lock Screen options.
+    ConfigureLock {
+        #[arg(long)]
+        enabled: Option<bool>,
+        #[arg(long)]
+        windows_hello: Option<bool>,
+        #[arg(long)]
+        instant_boot_lock: Option<bool>,
+        #[arg(long)]
+        frost_thaw: Option<bool>,
+        #[arg(long)]
+        idle_seconds: Option<u32>,
+    },
     /// Evaluate a math expression or unit conversion using Halcyon's instant Launcher engine.
     EvalMath {
         /// Expression to evaluate (e.g., `"(2+3)*4^2"`, `"100 km to mi"`, `"0xFF + 16"`).
@@ -251,6 +284,10 @@ struct DiagnosticsReport {
     ai_provider: String,
     ai_model: String,
     quick_share_enabled: bool,
+    lock_screen_enabled: bool,
+    windows_hello_status: String,
+    floating_lyrics_enabled: bool,
+    shimeji_pet_enabled: bool,
     panic_hotkey: String,
 }
 
@@ -329,7 +366,8 @@ async fn main() -> Result<()> {
                 bail!("unknown zone `{zone}` (expected left, center, right, overflow, or off)");
             };
             let mut cfg = store.snapshot();
-            let moved = move_widget_in_config(&mut cfg.bar, &widget, parsed_zone, before.as_deref());
+            let moved =
+                move_widget_in_config(&mut cfg.bar, &widget, parsed_zone, before.as_deref());
             store.save(cfg)?;
             println!("Widget `{widget}` placed in {parsed_zone:?} (changed={moved})");
         }
@@ -392,9 +430,7 @@ async fn main() -> Result<()> {
             }
             let tear = cfg.window_manager.ctrl_drag_tear_off_float;
             store.save(cfg)?;
-            println!(
-                "Updated Halcyon Hybrid WM layout to {applied:?} (ctrl_drag_tear_off={tear})"
-            );
+            println!("Updated Halcyon Hybrid WM layout to {applied:?} (ctrl_drag_tear_off={tear})");
         }
         Some(Command::ConfigureAi {
             provider,
@@ -424,6 +460,88 @@ async fn main() -> Result<()> {
             println!(
                 "Updated Halcyon AI Assistant (provider={}, model={}, tools={})",
                 summary.0, summary.1, summary.2
+            );
+        }
+        Some(Command::ConfigureBackground {
+            desktop_clock,
+            depth_clock,
+            floating_lyrics,
+            edge_visualizer,
+            m3_shapes,
+            shimeji,
+            bad_apple,
+            video_wallpapers,
+        }) => {
+            let mut cfg = store.snapshot();
+            if let Some(v) = desktop_clock {
+                cfg.background.show_desktop_clock = v;
+            }
+            if let Some(v) = depth_clock {
+                cfg.background.enable_depth_clock_layer = v;
+            }
+            if let Some(v) = floating_lyrics {
+                cfg.background.show_floating_lyrics = v;
+            }
+            if let Some(v) = edge_visualizer {
+                cfg.background.show_edge_audio_visualizer = v;
+            }
+            if let Some(v) = m3_shapes {
+                cfg.background.show_m3_desktop_shapes = v;
+            }
+            if let Some(v) = shimeji {
+                cfg.background.show_shimeji_pet = v;
+            }
+            if let Some(v) = bad_apple {
+                cfg.background.enable_bad_apple_easter_egg = v;
+            }
+            if let Some(v) = video_wallpapers {
+                cfg.background.enable_video_wallpapers = v;
+            }
+            let bg_snap = cfg.background.clone();
+            store.save(cfg)?;
+            println!(
+                "Updated Halcyon Desktop Layer (clock={}, depth={}, lyrics={}, edge_vis={}, m3={}, shimeji={}, bad_apple={})",
+                bg_snap.show_desktop_clock,
+                bg_snap.enable_depth_clock_layer,
+                bg_snap.show_floating_lyrics,
+                bg_snap.show_edge_audio_visualizer,
+                bg_snap.show_m3_desktop_shapes,
+                bg_snap.show_shimeji_pet,
+                bg_snap.enable_bad_apple_easter_egg
+            );
+        }
+        Some(Command::ConfigureLock {
+            enabled,
+            windows_hello,
+            instant_boot_lock,
+            frost_thaw,
+            idle_seconds,
+        }) => {
+            let mut cfg = store.snapshot();
+            if let Some(v) = enabled {
+                cfg.lock_screen.enabled = v;
+            }
+            if let Some(v) = windows_hello {
+                cfg.lock_screen.use_windows_hello = v;
+            }
+            if let Some(v) = instant_boot_lock {
+                cfg.lock_screen.instant_boot_lock_mode = v;
+            }
+            if let Some(v) = frost_thaw {
+                cfg.lock_screen.enable_frost_thaw_reveal = v;
+            }
+            if let Some(secs) = idle_seconds {
+                cfg.lock_screen.idle_lock_seconds = secs;
+            }
+            let lock_snap = cfg.lock_screen.clone();
+            store.save(cfg)?;
+            println!(
+                "Updated Halcyon Lock Screen (enabled={}, windows_hello={}, instant_boot={}, frost_thaw={}, idle_secs={})",
+                lock_snap.enabled,
+                lock_snap.use_windows_hello,
+                lock_snap.instant_boot_lock_mode,
+                lock_snap.enable_frost_thaw_reveal,
+                lock_snap.idle_lock_seconds
             );
         }
         Some(Command::EvalMath { expression }) => {
@@ -497,6 +615,12 @@ async fn main() -> Result<()> {
                 ai_provider: cfg.ai.provider,
                 ai_model: cfg.ai.model,
                 quick_share_enabled: cfg.utilities.quick_share_enabled,
+                lock_screen_enabled: cfg.lock_screen.enabled,
+                windows_hello_status: WindowsHelloVerifier::query_availability()
+                    .label()
+                    .to_string(),
+                floating_lyrics_enabled: cfg.background.show_floating_lyrics,
+                shimeji_pet_enabled: cfg.background.show_shimeji_pet,
                 panic_hotkey: cfg.shortcuts.panic_restore,
             };
             println!("{}", serde_json::to_string_pretty(&report)?);

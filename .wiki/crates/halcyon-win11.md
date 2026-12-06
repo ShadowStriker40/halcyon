@@ -3,20 +3,20 @@ title: "halcyon-win11 API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
-files: 24
-loc: 7412
+files: 26
+loc: 8437
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
 
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
-> **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-ui]]
-> **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows`, `windows-sys`
-> **Size:** 24 files, 7412 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-theme]], [[halcyon-ui]]
+> **External Dependencies:** `chrono`, `image`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows`, `windows-sys`
+> **Size:** 26 files, 8437 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
-### `crates/halcyon-win11/src/app_indexer.rs` (286 LOC)
+### `crates/halcyon-win11/src/app_indexer.rs` (316 LOC)
 ```rust
 // L11
 pub struct InstalledAppEntry {
@@ -35,17 +35,17 @@ pub struct LocalWallpaperEntry {
 }
 // L30
 pub fn discover_installed_apps() -> Vec<InstalledAppEntry>
-// L140
+// L170
 pub fn launch_app_entry(entry: &InstalledAppEntry) -> bool
-// L145
+// L175
 pub fn launch_shell_target(target: &str) -> bool
-// L176
+// L206
 pub fn discover_local_wallpapers(custom_dir: Option<&Path>) -> Vec<LocalWallpaperEntry>
-// L242
+// L272
 pub fn apply_desktop_wallpaper(image_path: &Path) -> bool
 ```
 
-### `crates/halcyon-win11/src/audio_bridge.rs` (540 LOC)
+### `crates/halcyon-win11/src/audio_bridge.rs` (543 LOC)
 ```rust
 // L28
 pub struct WasapiAudioBridge {
@@ -62,19 +62,19 @@ pub fn spawn(bar_count: usize, sensitivity: f32, gravity: f32) -> Self
 pub fn set_visualizer_active(&self, active: bool)
 // L85
 pub fn snapshot(&self) -> AudioSystemSnapshot
-// L94
+// L91
 pub fn spectrum(&self) -> SpectrumFrame
-// L102
+// L99
 pub fn set_master_volume(&self, scalar: f32)
-// L107
+// L104
 pub fn step_master_volume(&self, delta: f32)
-// L112
+// L109
 pub fn toggle_master_mute(&self)
-// L117
+// L114
 pub fn toggle_mic_mute(&self)
-// L122
+// L119
 pub fn reconfigure_spectrum(&self, bars: usize, sensitivity: f32, gravity: f32)
-// L131
+// L128
 pub fn play_wav_async(&self, wav_bytes: Vec<u8>)
 ```
 
@@ -245,7 +245,7 @@ pub fn cached_count(&self) -> usize
 pub fn bgra_to_rgba_with_legacy_alpha_fix(bgra: &[u8]) -> Vec<u8>
 ```
 
-### `crates/halcyon-win11/src/input_hooks.rs` (475 LOC)
+### `crates/halcyon-win11/src/input_hooks.rs` (527 LOC)
 ```rust
 // L16
 pub enum WmHotkeyDirection {
@@ -269,11 +269,17 @@ pub enum GlobalHotkeyAction {
   MoveWindowToWorkspace(u8),
   ToggleFocusedFloat,
   FocusWindowDirection(WmHotkeyDirection),
+  TriggerScreenshot,
+  TriggerOcrCapture,
+  TriggerVisualLens,
+  TriggerColorPicker,
+  ToggleScreenRecord,
+  LockScreen,
   VolumeChanged,
   MediaKeyPressed,
   CapsLockToggled,
 }
-// L46
+// L52
 pub struct KeyChord {
   pub win: bool,
   pub ctrl: bool,
@@ -281,9 +287,9 @@ pub struct KeyChord {
   pub alt: bool,
   pub vk: u16,
 }
-// L57
+// L63
 pub fn parse(spec: &str) -> Option<Self>
-// L112
+// L118
 pub const fn matches(self, vk: u16, win: bool, ctrl: bool, shift: bool, alt: bool) -> bool {
   self.vk == vk
   && self.win == win
@@ -291,19 +297,22 @@ pub const fn matches(self, vk: u16, win: bool, ctrl: bool, shift: bool, alt: boo
   && self.shift == shift
   && self.alt == alt
 }
-// L211
+// L239
 pub struct GlobalInputHook {
   queue: Arc<Mutex<VecDeque<GlobalHotkeyAction>>>,
+  session_locked: Arc<AtomicBool>,
   thread_id: Arc<AtomicU32>,
   handle: Option<JoinHandle<()>>,
 }
-// L220
+// L249
 pub fn spawn(shortcuts: &ShortcutsConfig) -> Self
-// L248
+// L281
+pub fn set_session_locked(&self, locked: bool)
+// L286
 pub fn drain_actions(&self) -> Vec<GlobalHotkeyAction>
 ```
 
-### `crates/halcyon-win11/src/keepawake.rs` (133 LOC)
+### `crates/halcyon-win11/src/keepawake.rs` (135 LOC)
 ```rust
 // L10
 pub enum KeepAwakeDuration {
@@ -334,17 +343,17 @@ pub const fn duration(&self) -> KeepAwakeDuration {
 }
 // L54
 pub fn enable(&mut self, duration: KeepAwakeDuration, now: Instant)
-// L66
+// L68
 pub fn disable(&mut self)
-// L76
+// L78
 pub fn toggle(&mut self, now: Instant) -> bool
-// L86
+// L88
 pub fn tick(&mut self, now: Instant) -> bool
-// L96
+// L98
 pub fn remaining(&self, now: Instant) -> Option<Duration>
 ```
 
-### `crates/halcyon-win11/src/lib.rs` (208 LOC)
+### `crates/halcyon-win11/src/lib.rs` (221 LOC)
 ```rust
 // L7
 pub mod app_indexer;
@@ -383,18 +392,22 @@ pub mod priority_boot;
 // L24
 pub mod restore_journal;
 // L25
-pub mod shell_cloak;
+pub mod screen_capture;
 // L26
-pub mod system_toggles;
+pub mod shell_cloak;
 // L27
-pub mod touchpad;
+pub mod system_toggles;
 // L28
-pub mod wm_hooks;
+pub mod touchpad;
 // L29
+pub mod windows_hello;
+// L30
+pub mod wm_hooks;
+// L31
 pub mod workarea;
 ```
 
-### `crates/halcyon-win11/src/live_desktop.rs` (494 LOC)
+### `crates/halcyon-win11/src/live_desktop.rs` (493 LOC)
 ```rust
 // L12
 pub struct RunningWindowEntry {
@@ -468,7 +481,7 @@ pub const fn new() -> Self {
 pub fn sample(&mut self) -> TelemetrySnapshot
 ```
 
-### `crates/halcyon-win11/src/media_gsmtc.rs` (194 LOC)
+### `crates/halcyon-win11/src/media_gsmtc.rs` (196 LOC)
 ```rust
 // L14
 pub enum MediaTransportCommand {
@@ -491,7 +504,7 @@ pub fn snapshot(&self) -> Option<MediaSessionSnapshot>
 pub fn send_command(&self, cmd: MediaTransportCommand)
 ```
 
-### `crates/halcyon-win11/src/notifications_winrt.rs` (328 LOC)
+### `crates/halcyon-win11/src/notifications_winrt.rs` (326 LOC)
 ```rust
 // L19
 pub enum NotificationAccessState {
@@ -528,7 +541,7 @@ pub fn clear_all(&self)
 pub fn request_access(&self)
 ```
 
-### `crates/halcyon-win11/src/osd_suppress.rs` (354 LOC)
+### `crates/halcyon-win11/src/osd_suppress.rs` (351 LOC)
 ```rust
 // L11
 pub struct NativeOsdSuppressor {
@@ -545,25 +558,25 @@ pub fn restore_all(&mut self)
 pub fn suppressed_count(&self) -> usize
 // L61
 pub const fn is_compact_win11_osd_rect(
-// L205
+// L202
 pub struct DisplayBrightnessController {
   cached_level: f32,
 }
-// L218
+// L215
 pub fn new() -> Self
-// L226
+// L223
 pub const fn level(&self) -> f32 {
   self.cached_level
 }
-// L231
+// L228
 pub fn refresh(&mut self) -> f32
-// L240
+// L237
 pub fn set_level(&mut self, level: f32) -> f32
-// L251
+// L248
 pub fn step(&mut self, delta: f32) -> f32
 ```
 
-### `crates/halcyon-win11/src/overlay_window.rs` (621 LOC)
+### `crates/halcyon-win11/src/overlay_window.rs` (659 LOC)
 ```rust
 // L26
 pub enum PointerButton {
@@ -605,7 +618,7 @@ pub enum ShellInputEvent {
   modifiers: ModifiersState,
   },
   // ... }
-// L91
+// L95
 pub struct OverlayWindow {
   hwnd_raw: usize,
   hinstance_raw: usize,
@@ -617,21 +630,21 @@ pub struct OverlayWindow {
   saved_foreground_hwnd: AtomicUsize,
   ctx_ptr: usize,
 }
-// L113
+// L117
 pub fn create( bounds: PixelRect, initial_scene: LiquidHitScene, ) -> Result<Arc<Self>, Win11Error>
-// L145
+// L149
 pub fn set_keyboard_interactive(&self, interactive: bool)
-// L190
+// L196
 pub fn update_hit_scene(&self, scene: LiquidHitScene)
-// L198
+// L204
 pub fn test_local_hit(&self, x: f32, y: f32) -> bool
-// L206
+// L212
 pub fn pump_events(&self) -> Vec<ShellInputEvent>
-// L232
-pub fn bounds(&self) -> PixelRect
 // L238
-pub fn dpi_scale(&self) -> f32
+pub fn bounds(&self) -> PixelRect
 // L244
+pub fn dpi_scale(&self) -> f32
+// L250
 pub const fn hwnd_id(&self) -> usize {
   self.hwnd_raw
 }
@@ -666,17 +679,17 @@ pub fn detect_foreground_workload() -> WorkloadState
 pub fn classify_rect_against_monitors( win_rect: PixelRect, monitors: &[crate::workarea::MonitorInfo], ) -> WorkloadState
 ```
 
-### `crates/halcyon-win11/src/priority_boot.rs` (144 LOC)
+### `crates/halcyon-win11/src/priority_boot.rs` (147 LOC)
 ```rust
 // L10
 pub const BOOT_TASK_NAME: &str = "HalcyonDesktopShellBoot";
 // L14
 pub fn configure_fast_boot_process(high_priority: bool) -> Result<(), Win11Error>
-// L45
+// L48
 pub fn generate_boot_task_xml(shell_exe: &Path, args: &str) -> String
-// L87
+// L90
 pub fn register_boot_task(shell_exe: &Path, args: &str) -> Result<(), Win11Error>
-// L126
+// L129
 pub fn unregister_boot_task() -> Result<(), Win11Error>
 ```
 
@@ -720,7 +733,39 @@ pub fn update_cloaked_workspace_hwnds(&self, hwnds: &[usize]) -> Result<(), Win1
 pub fn mark_restored(&self) -> Result<(), Win11Error>
 ```
 
-### `crates/halcyon-win11/src/shell_cloak.rs` (349 LOC)
+### `crates/halcyon-win11/src/screen_capture.rs` (558 LOC)
+```rust
+// L17
+pub struct CapturedFrameRgba {
+  pub width: u32,
+  pub height: u32,
+  pub origin_x: i32,
+  pub origin_y: i32,
+  pub rgba: Vec<u8>,
+}
+// L28
+pub fn sample_rgba(&self, x: u32, y: u32) -> Rgba8
+// L48
+pub fn crop_region(&self, x: u32, y: u32, w: u32, h: u32) -> Option<Self>
+// L84
+pub fn build_magnifier_loupe( &self, cx: u32, cy: u32, half_radius: u32, pixel_zoom: u32, crosshair_rgb: [u8; 3],
+// L147
+pub fn save_png(&self, path: &Path) -> Result<(), Win11Error>
+// L169
+pub fn capture_monitor_rgba(bounds: PixelRect) -> Result<CapturedFrameRgba, Win11Error>
+// L307
+pub fn pack_cf_dib_bytes(frame: &CapturedFrameRgba) -> Vec<u8>
+// L343
+pub fn copy_rgba_to_clipboard(frame: &CapturedFrameRgba) -> bool
+// L401
+pub fn recognize_text_winrt_ocr(frame: &CapturedFrameRgba) -> Result<String, Win11Error>
+// L497
+pub fn save_screenshot_and_copy( frame: &CapturedFrameRgba, screenshots_dir: &Path, ) -> Result<(PathBuf, bool), Win11Error>
+// L509
+pub fn launch_visual_lens_with_capture( frame: &CapturedFrameRgba, screenshots_dir: &Path, ) -> Result<PathBuf, Win11Error>
+```
+
+### `crates/halcyon-win11/src/shell_cloak.rs` (343 LOC)
 ```rust
 // L14
 pub struct ShellTakeoverReport {
@@ -775,7 +820,7 @@ pub fn toggle_recording(&mut self, recordings_dir: &Path) -> bool
 pub fn stop_recording(&mut self)
 ```
 
-### `crates/halcyon-win11/src/touchpad.rs` (342 LOC)
+### `crates/halcyon-win11/src/touchpad.rs` (345 LOC)
 ```rust
 // L9
 pub enum TouchpadGesture {
@@ -822,26 +867,100 @@ pub fn push_frame( &mut self, frame: TouchpadContactFrame, now: Instant, ) -> Op
 pub(crate) fn register_touchpad_raw_input(hwnd: windows_sys::Win32::Foundation::HWND) -> bool
 // L166
 pub(crate) fn process_wm_input( lparam: windows_sys::Win32::Foundation::LPARAM, recognizer: &mut TouchpadGestureRecognizer, ) -> Option<TouchpadGesture>
-// L231
+// L234
 pub fn parse_ptp_hid_report_heuristic(report: &[u8]) -> Option<TouchpadContactFrame>
 ```
 
-### `crates/halcyon-win11/src/wm_hooks.rs` (738 LOC)
+### `crates/halcyon-win11/src/windows_hello.rs` (324 LOC)
+```rust
+// L13
+pub enum HelloAvailability {
+  Available,
+  DeviceNotPresent,
+  NotConfiguredForUser,
+  DisabledByPolicy,
+  DeviceBusy,
+  Unsupported,
+}
+// L25
+pub const fn label(self) -> &'static str {
+  match self {
+  Self::Available => "Windows Hello Ready (PIN / Biometrics)",
+  Self::DeviceNotPresent => "Windows Hello Hardware Not Present",
+  Self::NotConfiguredForUser => "Windows Hello Not Configured",
+  Self::DisabledByPolicy => "Windows Hello Disabled by Policy",
+  Self::DeviceBusy => "Windows Hello Device Busy",
+  Self::Unsupported => "Windows Hello Unavailable",
+  }
+}
+// L39
+pub enum HelloVerifyOutcome {
+  Verified,
+  Canceled,
+  NotConfigured,
+  RetriesExhausted,
+  Failed(String),
+}
+// L49
+pub enum SessionPowerOp {
+  Sleep,
+  Restart,
+  Shutdown,
+  LockNativeWorkstation,
+}
+// L57
+pub struct WindowsHelloVerifier {
+  verifying: Arc<AtomicBool>,
+  outcome: Arc<Mutex<Option<HelloVerifyOutcome>>>,
+}
+// L71
+pub fn new() -> Self
+// L80
+pub fn query_availability() -> HelloAvailability
+// L127
+pub fn is_verifying(&self) -> bool
+// L133
+pub fn request_verification(&self, prompt: &str) -> bool
+// L159
+pub fn poll_outcome(&self) -> Option<HelloVerifyOutcome>
+// L210
+pub fn query_user_idle_seconds() -> u32
+// L239
+pub fn query_system_uptime_compact() -> String
+// L256
+pub fn format_uptime_secs(total_secs: u64) -> String
+// L270
+pub fn execute_session_power_op(op: SessionPowerOp) -> bool
+```
+
+### `crates/halcyon-win11/src/wm_hooks.rs` (747 LOC)
 ```rust
 // L17
 pub enum WmOsEvent {
-  WindowShown { hwnd_id: usize },
-  WindowDestroyed { hwnd_id: usize },
-  WindowForeground { hwnd_id: usize },
-  WindowMinimized { hwnd_id: usize, minimized: bool },
-  MoveSizeStart { hwnd_id: usize, ctrl_held: bool },
+  WindowShown {
+  hwnd_id: usize,
+  },
+  WindowDestroyed {
+  hwnd_id: usize,
+  },
+  WindowForeground {
+  hwnd_id: usize,
+  },
+  WindowMinimized {
+  hwnd_id: usize,
+  minimized: bool,
+  },
+  MoveSizeStart {
+  hwnd_id: usize,
+  ctrl_held: bool,
+  },
   MoveSizeEnd {
   hwnd_id: usize,
   final_rect: PixelRect,
   ctrl_held: bool,
   },
 }
-// L32
+// L44
 pub struct WindowDetailedInfo {
   pub hwnd_id: usize,
   pub pid: u32,
@@ -856,38 +975,38 @@ pub struct WindowDetailedInfo {
   pub is_resizable: bool,
   pub is_dialog_or_popup: bool,
 }
-// L49
+// L61
 pub enum WindowControlOp {
   Focus,
   Minimize,
   MaximizeRestore,
   Close,
 }
-// L58
+// L70
 pub const fn rgb_to_colorref(r: u8, g: u8, b: u8) -> u32 {
   (r as u32) | ((g as u32) << 8) | ((b as u32) << 16)
 }
-// L73
+// L85
 pub struct WmEventBridge {
   queue: Arc<Mutex<VecDeque<WmOsEvent>>>,
   thread_id: Arc<AtomicU32>,
   handle: Option<JoinHandle<()>>,
 }
-// L82
+// L94
 pub fn spawn() -> Self
-// L106
+// L118
 pub fn drain_events(&self) -> Vec<WmOsEvent>
-// L293
+// L305
 pub fn enumerate_detailed_windows( ignore_hwnd: usize, halcyon_cloaked_hwnds: &BTreeSet<usize>, ) -> Vec<WindowDetailedInfo>
-// L348
+// L360
 pub fn inspect_manageable_window( hwnd_id: usize, ignore_hwnd: usize, allow_halcyon_cloaked: bool, ) -> Option<WindowDetailedInfo>
-// L518
+// L528
 pub fn apply_window_geometries_batch(updates: &[(usize, PixelRect)]) -> usize
-// L599
+// L609
 pub fn set_window_workspace_cloaked(hwnd_id: usize, cloaked: bool) -> bool
-// L636
+// L646
 pub fn sync_window_dwm_chrome(hwnd_id: usize, border_colorref: Option<u32>, round_corners: bool)
-// L683
+// L692
 pub fn perform_window_control(hwnd_id: usize, op: WindowControlOp) -> bool
 ```
 

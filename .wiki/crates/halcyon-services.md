@@ -3,8 +3,8 @@ title: "halcyon-services API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-services
-files: 12
-loc: 3276
+files: 13
+loc: 4257
 ---
 
 # `halcyon-services` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 3276
 > Typed async service models for Weather, synced LRC Lyrics, Notifications, Media, AI Assistant tool-calls, Quick Share, and Hardware Telemetry
 > **Internal Dependencies:** None (leaf crate)
 > **External Dependencies:** `chrono`, `reqwest`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`
-> **Size:** 12 files, 3276 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 13 files, 4257 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -83,7 +83,7 @@ pub async fn send_chat( &self, provider_slug: &str, endpoint_url: &str, model: &
 pub fn extract_reply_and_tool_calls(raw: &str) -> (String, Vec<AiShellToolCall>)
 ```
 
-### `crates/halcyon-services/src/calculator.rs` (542 LOC)
+### `crates/halcyon-services/src/calculator.rs` (543 LOC)
 ```rust
 // L9
 pub struct MathEvalResult {
@@ -98,7 +98,7 @@ pub struct MathEvalResult {
 pub fn evaluate_math_expression(raw: &str) -> Option<MathEvalResult>
 ```
 
-### `crates/halcyon-services/src/emoji_catalog.rs` (170 LOC)
+### `crates/halcyon-services/src/emoji_catalog.rs` (670 LOC)
 ```rust
 // L12
 pub struct EmojiSymbolEntry {
@@ -109,7 +109,7 @@ pub struct EmojiSymbolEntry {
 }
 // L20
 pub const EMOJI_SYMBOL_CATALOG: &[EmojiSymbolEntry] = &[
-// L130
+// L630
 pub fn search_emoji_catalog(query: &str, limit: usize) -> Vec<&'static EmojiSymbolEntry>
 ```
 
@@ -133,7 +133,7 @@ pub enum ServiceError {
 pub fn fuzzy_score(query: &str, candidate: &str) -> Option<i32>
 ```
 
-### `crates/halcyon-services/src/lib.rs` (208 LOC)
+### `crates/halcyon-services/src/lib.rs` (212 LOC)
 ```rust
 // L11
 pub mod ai_client;
@@ -146,32 +146,34 @@ pub mod error;
 // L15
 pub mod fuzzy;
 // L16
-pub mod news;
+pub mod lyrics;
 // L17
-pub mod notes;
+pub mod news;
 // L18
-pub mod quick_share;
+pub mod notes;
 // L19
-pub mod timers;
+pub mod quick_share;
 // L20
-pub mod wallhaven;
+pub mod timers;
 // L21
+pub mod wallhaven;
+// L22
 pub mod weather;
-// L46
+// L50
 pub struct DndHoldRegistry {
   holds: BTreeSet<String>,
 }
-// L52
+// L56
 pub fn acquire(&mut self, holder: impl Into<String>)
-// L57
+// L61
 pub fn release(&mut self, holder: &str)
-// L63
+// L67
 pub fn is_quiet(&self) -> bool
-// L69
+// L73
 pub fn has_holder(&self, holder: &str) -> bool
-// L75
+// L79
 pub fn active_holders(&self) -> Vec<String>
-// L82
+// L86
 pub struct ShellNotification {
   pub id: u32,
   pub app_name: String,
@@ -180,7 +182,7 @@ pub struct ShellNotification {
   pub received_at: DateTime<Utc>,
   pub urgent: bool,
 }
-// L93
+// L97
 pub struct MediaSessionSnapshot {
   pub app_id: String,
   pub title: String,
@@ -190,7 +192,7 @@ pub struct MediaSessionSnapshot {
   pub position_secs: f64,
   pub duration_secs: f64,
 }
-// L105
+// L109
 pub struct TelemetrySnapshot {
   pub cpu_percent: f32,
   pub cpu_temp_c: Option<f32>,
@@ -202,18 +204,57 @@ pub struct TelemetrySnapshot {
   pub net_rx_bytes_per_sec: u64,
   pub net_tx_bytes_per_sec: u64,
 }
-// L119
+// L123
 pub struct SyncedLyricLine {
   pub timestamp_ms: u64,
   pub text: String,
 }
-// L126
+// L130
 pub fn parse_lrc(input: &str) -> Vec<SyncedLyricLine>
-// L151
+// L155
 pub fn active_lyric_at(lines: &[SyncedLyricLine], position_ms: u64) -> Option<&SyncedLyricLine>
 ```
 
-### `crates/halcyon-services/src/news.rs` (164 LOC)
+### `crates/halcyon-services/src/lyrics.rs` (389 LOC)
+```rust
+// L13
+pub struct LyricsTrackKey {
+  pub title: String,
+  pub artist: String,
+  pub album: String,
+  pub duration_secs: u32,
+}
+// L23
+pub fn new( title: impl Into<String>, artist: impl Into<String>, album: impl Into<String>, duration_secs: u32, ) -> Self
+// L39
+pub fn is_valid(&self) -> bool
+// L48
+pub fn signature(&self) -> String
+// L60
+pub struct ResolvedTrackLyrics {
+  pub key: LyricsTrackKey,
+  pub synced_lines: Vec<SyncedLyricLine>,
+  pub plain_lines: Vec<String>,
+  pub instrumental: bool,
+  pub source: String,
+}
+// L71
+pub fn has_synced(&self) -> bool
+// L95
+pub struct LrclibClient {
+  http: reqwest::Client,
+}
+// L108
+pub fn new() -> Self
+// L118
+pub async fn fetch_lyrics( &self, key: &LyricsTrackKey, ) -> Result<Option<ResolvedTrackLyrics>, ServiceError>
+// L195
+pub fn lyric_window_at( lines: &[SyncedLyricLine], position_ms: u64, ) -> (Option<&str>, Option<&str>, Option<&str>, Option<usize>)
+// L225
+pub fn percent_encode_query(raw: &str) -> String
+```
+
+### `crates/halcyon-services/src/news.rs` (165 LOC)
 ```rust
 // L11
 pub struct NewsArticleItem {
@@ -232,7 +273,7 @@ pub struct NewsFeedClient {
 pub fn new() -> Self
 // L65
 pub async fn fetch_front_page( &self, limit: usize, ) -> Result<Vec<NewsArticleItem>, ServiceError>
-// L114
+// L112
 pub fn offline_curated_articles() -> Vec<NewsArticleItem>
 ```
 
@@ -285,7 +326,7 @@ pub const fn is_dirty(&self) -> bool {
 pub fn save_if_dirty(&mut self) -> Result<(), ServiceError>
 ```
 
-### `crates/halcyon-services/src/quick_share.rs` (594 LOC)
+### `crates/halcyon-services/src/quick_share.rs` (595 LOC)
 ```rust
 // L25
 pub const QUICK_SHARE_UDP_PORT: u16 = 48720;
@@ -325,29 +366,29 @@ pub struct QuickShareService {
 }
 // L106
 pub fn spawn(device_name: String, dest_dir: PathBuf, enabled: bool) -> Self
-// L162
+// L158
 pub const fn tcp_port(&self) -> u16 {
   self.tcp_port
 }
-// L168
+// L164
 pub fn device_name(&self) -> &str
-// L173
+// L169
 pub fn set_enabled(&self, enabled: bool)
-// L179
+// L175
 pub fn is_enabled(&self) -> bool
-// L185
+// L181
 pub fn peers(&self) -> Vec<QuickSharePeer>
-// L197
+// L195
 pub fn pending_offers(&self) -> Vec<IncomingShareOffer>
-// L207
+// L205
 pub fn active_transfers(&self) -> Vec<QuickShareTransferStatus>
-// L216
+// L214
 pub fn respond_to_offer(&self, offer_id: u64, accept: bool) -> bool
-// L228
+// L226
 pub fn send_bytes_to_peer( target: SocketAddr, sender_name: &str, file_name: &str, payload: &[u8], ) -> Result<String, ServiceError>
 ```
 
-### `crates/halcyon-services/src/timers.rs` (244 LOC)
+### `crates/halcyon-services/src/timers.rs` (245 LOC)
 ```rust
 // L9
 pub enum TimerPresetKind {
@@ -401,31 +442,31 @@ pub fn select_preset(&mut self, preset: TimerPresetKind)
 pub fn adjust_seconds(&mut self, delta_secs: i32, now: Instant)
 // L117
 pub fn toggle_start_pause(&mut self, now: Instant)
-// L132
+// L133
 pub fn reset(&mut self)
-// L140
+// L141
 pub const fn is_running(&self) -> bool {
   self.running
 }
-// L146
+// L147
 pub fn label(&self) -> &str
-// L152
+// L153
 pub const fn completed_count(&self) -> u32 {
   self.completed_count
 }
-// L158
+// L159
 pub fn remaining_duration(&self, now: Instant) -> Duration
-// L169
+// L170
 pub fn remaining_secs(&self, now: Instant) -> u32
-// L181
+// L182
 pub fn progress(&self, now: Instant) -> f32
-// L190
+// L191
 pub fn tick(&mut self, now: Instant) -> Option<TimerCompletedEvent>
-// L209
+// L210
 pub fn format_mm_ss(total_secs: u32) -> String
 ```
 
-### `crates/halcyon-services/src/wallhaven.rs` (237 LOC)
+### `crates/halcyon-services/src/wallhaven.rs` (263 LOC)
 ```rust
 // L12
 pub enum WallhavenCategoryFilter {
@@ -471,13 +512,13 @@ pub struct WallhavenClient {
 pub fn new() -> Self
 // L75
 pub async fn search( &self, query: &str, category: WallhavenCategoryFilter, limit: usize, ) -> Result<Vec<WallhavenWallpaperEntry>, ServiceError>
-// L122
+// L128
 pub async fn download_wallpaper( &self, entry: &WallhavenWallpaperEntry, dest_dir: &Path, ) -> Result<PathBuf, ServiceError>
-// L159
+// L165
 pub fn offline_curated_entries() -> Vec<WallhavenWallpaperEntry>
 ```
 
-### `crates/halcyon-services/src/weather.rs` (311 LOC)
+### `crates/halcyon-services/src/weather.rs` (369 LOC)
 ```rust
 // L11
 pub enum WeatherConditionKind {
@@ -517,9 +558,9 @@ pub struct WeatherForecastSnapshot {
 }
 // L56
 pub fn offline_placeholder(city: impl Into<String>) -> Self
-// L91
+// L140
 pub fn format_temp(temp_c: f32, use_celsius: bool) -> String
-// L103
+// L152
 pub const fn map_wmo_code(code: u32) -> (&'static str, WeatherConditionKind) {
   match code {
   0 => ("Clear Sky", WeatherConditionKind::Clear),
@@ -532,12 +573,12 @@ pub const fn map_wmo_code(code: u32) -> (&'static str, WeatherConditionKind) {
   _ => ("Cloudy", WeatherConditionKind::Overcast),
   }
 }
-// L118
+// L167
 pub struct WeatherClient {
   http: reqwest::Client,
 }
-// L125
+// L174
 pub fn new() -> Self
-// L135
+// L184
 pub async fn fetch_city_forecast( &self, city: &str, ) -> Result<WeatherForecastSnapshot, ServiceError>
 ```

@@ -35,7 +35,10 @@ pub fn configure_fast_boot_process(high_priority: bool) -> Result<(), Win11Error
             }
         }
     }
-    info!(high_priority, "configured Halcyon process priority and Per-Monitor-V2 DPI");
+    info!(
+        high_priority,
+        "configured Halcyon process priority and Per-Monitor-V2 DPI"
+    );
     Ok(())
 }
 

@@ -40,7 +40,13 @@ pub fn evaluate_scene_sdf(scene: &LiquidHitScene, px: f32, py: f32) -> f32 {
     let mut merged = 1e6_f32;
 
     for r in &scene.rects {
-        let d = sd_rounded_box4(px - r.center_x, py - r.center_y, r.half_w, r.half_h, r.radii);
+        let d = sd_rounded_box4(
+            px - r.center_x,
+            py - r.center_y,
+            r.half_w,
+            r.half_h,
+            r.radii,
+        );
         merged = smin_circular(merged, d, k);
     }
 
@@ -55,7 +61,13 @@ pub fn evaluate_scene_sdf(scene: &LiquidHitScene, px: f32, py: f32) -> f32 {
         let inner_cx = bl + inner_w * 0.5;
         let inner_cy = bt + inner_h * 0.5;
         let r = scene.frame_inner_radius;
-        let d_inner = sd_rounded_box4(px - inner_cx, py - inner_cy, inner_w * 0.5, inner_h * 0.5, [r; 4]);
+        let d_inner = sd_rounded_box4(
+            px - inner_cx,
+            py - inner_cy,
+            inner_w * 0.5,
+            inner_h * 0.5,
+            [r; 4],
+        );
         let d_frame = d_outer.max(-d_inner);
         merged = smin_circular(merged, d_frame, k);
     }
@@ -83,7 +95,11 @@ fn sd_box(px: f32, py: f32, hw: f32, hh: f32) -> f32 {
 }
 
 fn sd_rounded_box4(px: f32, py: f32, hw: f32, hh: f32, r4: [f32; 4]) -> f32 {
-    let (r0, r1) = if px > 0.0 { (r4[0], r4[1]) } else { (r4[3], r4[2]) };
+    let (r0, r1) = if px > 0.0 {
+        (r4[0], r4[1])
+    } else {
+        (r4[3], r4[2])
+    };
     let r = if py > 0.0 { r1 } else { r0 };
     let qx = px.abs() - hw + r;
     let qy = py.abs() - hh + r;

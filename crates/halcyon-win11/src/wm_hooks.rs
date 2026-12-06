@@ -15,11 +15,23 @@ use crate::workarea::PixelRect;
 /// Real-time OS window lifecycle & move/size event emitted by `WmEventBridge`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WmOsEvent {
-    WindowShown { hwnd_id: usize },
-    WindowDestroyed { hwnd_id: usize },
-    WindowForeground { hwnd_id: usize },
-    WindowMinimized { hwnd_id: usize, minimized: bool },
-    MoveSizeStart { hwnd_id: usize, ctrl_held: bool },
+    WindowShown {
+        hwnd_id: usize,
+    },
+    WindowDestroyed {
+        hwnd_id: usize,
+    },
+    WindowForeground {
+        hwnd_id: usize,
+    },
+    WindowMinimized {
+        hwnd_id: usize,
+        minimized: bool,
+    },
+    MoveSizeStart {
+        hwnd_id: usize,
+        ctrl_held: bool,
+    },
     MoveSizeEnd {
         hwnd_id: usize,
         final_rect: PixelRect,
@@ -479,9 +491,7 @@ fn inspect_window_inner(
                 if QueryFullProcessImageNameW(hproc, 0, path_buf.as_mut_ptr(), &mut path_len) != 0
                     && path_len > 0
                 {
-                    let p = PathBuf::from(String::from_utf16_lossy(
-                        &path_buf[..path_len as usize],
-                    ));
+                    let p = PathBuf::from(String::from_utf16_lossy(&path_buf[..path_len as usize]));
                     if let Some(fname) = p.file_name().and_then(|s| s.to_str()) {
                         process_name = fname.to_string();
                     }
@@ -640,8 +650,7 @@ pub fn sync_window_dwm_chrome(hwnd_id: usize, border_colorref: Option<u32>, roun
         use std::mem::size_of;
         use windows_sys::Win32::Foundation::HWND;
         use windows_sys::Win32::Graphics::Dwm::{
-            DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE,
-            DWMWCP_ROUND,
+            DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
         };
         use windows_sys::Win32::UI::WindowsAndMessaging::IsWindow;
 

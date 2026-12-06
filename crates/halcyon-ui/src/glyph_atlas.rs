@@ -23,7 +23,7 @@ pub enum FontFace {
     MonoTabular,
 }
 
-/// Complete catalog of 62 uniform-stroke geometric vector icons rasterized into the atlas.
+/// Complete catalog of 70 uniform-stroke geometric vector icons rasterized into the atlas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum VectorIcon {
     HalcyonLogo,
@@ -88,10 +88,18 @@ pub enum VectorIcon {
     Send,
     NewsFeed,
     DesktopIcons,
+    OcrText,
+    VisualLens,
+    Eyedropper,
+    Fingerprint,
+    LyricsNote,
+    CatPet,
+    SleepMoon,
+    Restart,
 }
 
 impl VectorIcon {
-    /// Complete ordered slice of all 62 built-in geometric vector icons.
+    /// Complete ordered slice of all 70 built-in geometric vector icons.
     pub const ALL: &'static [Self] = &[
         Self::HalcyonLogo,
         Self::Wifi,
@@ -155,6 +163,14 @@ impl VectorIcon {
         Self::Send,
         Self::NewsFeed,
         Self::DesktopIcons,
+        Self::OcrText,
+        Self::VisualLens,
+        Self::Eyedropper,
+        Self::Fingerprint,
+        Self::LyricsNote,
+        Self::CatPet,
+        Self::SleepMoon,
+        Self::Restart,
     ];
 }
 
@@ -649,9 +665,14 @@ fn icon_sdf(icon: VectorIcon, x: f32, y: f32, s: f32) -> f32 {
         VectorIcon::Cpu => {
             let die = sd_box_outline(x, y, 0.46, 0.46, 0.08) - s;
             let core = sd_box_outline(x, y, 0.18, 0.18, 0.04) - s * 0.8;
-            let pins = sd_segment(x.abs(), y.abs(), 0.48, 0.22, 0.72, 0.22)
-                .min(sd_segment(x.abs(), y.abs(), 0.22, 0.48, 0.22, 0.72))
-                - s * 0.8;
+            let pins = sd_segment(x.abs(), y.abs(), 0.48, 0.22, 0.72, 0.22).min(sd_segment(
+                x.abs(),
+                y.abs(),
+                0.22,
+                0.48,
+                0.22,
+                0.72,
+            )) - s * 0.8;
             die.min(core).min(pins)
         }
         VectorIcon::Memory => {
@@ -731,13 +752,11 @@ fn icon_sdf(icon: VectorIcon, x: f32, y: f32, s: f32) -> f32 {
             ring.min(stem)
         }
         VectorIcon::ChevronUp => {
-            sd_segment(x, y, -0.46, 0.22, 0.0, -0.26)
-                .min(sd_segment(x, y, 0.0, -0.26, 0.46, 0.22))
+            sd_segment(x, y, -0.46, 0.22, 0.0, -0.26).min(sd_segment(x, y, 0.0, -0.26, 0.46, 0.22))
                 - s
         }
         VectorIcon::ChevronDown => {
-            sd_segment(x, y, -0.46, -0.22, 0.0, 0.26)
-                .min(sd_segment(x, y, 0.0, 0.26, 0.46, -0.22))
+            sd_segment(x, y, -0.46, -0.22, 0.0, 0.26).min(sd_segment(x, y, 0.0, 0.26, 0.46, -0.22))
                 - s
         }
         VectorIcon::LayoutFloating => {
@@ -947,6 +966,77 @@ fn icon_sdf(icon: VectorIcon, x: f32, y: f32, s: f32) -> f32 {
             let b3 = sd_box_outline(x + 0.30, y - 0.30, 0.20, 0.20, 0.05) - s;
             let b4 = sd_box_outline(x - 0.30, y - 0.30, 0.20, 0.20, 0.05) - s;
             b1.min(b2).min(b3).min(b4)
+        }
+        VectorIcon::OcrText => {
+            let tl = sd_segment(x, y, -0.62, -0.62, -0.34, -0.62)
+                .min(sd_segment(x, y, -0.62, -0.62, -0.62, -0.34));
+            let tr = sd_segment(x, y, 0.62, -0.62, 0.34, -0.62)
+                .min(sd_segment(x, y, 0.62, -0.62, 0.62, -0.34));
+            let bl = sd_segment(x, y, -0.62, 0.62, -0.34, 0.62)
+                .min(sd_segment(x, y, -0.62, 0.62, -0.62, 0.34));
+            let br = sd_segment(x, y, 0.62, 0.62, 0.34, 0.62)
+                .min(sd_segment(x, y, 0.62, 0.62, 0.62, 0.34));
+            let t_top = sd_segment(x, y, -0.28, -0.24, 0.28, -0.24);
+            let t_stem = sd_segment(x, y, 0.0, -0.24, 0.0, 0.32);
+            tl.min(tr).min(bl).min(br).min(t_top).min(t_stem) - s
+        }
+        VectorIcon::VisualLens => {
+            let frame = sd_box_outline(x, y, 0.58, 0.58, 0.20) - s;
+            let lens = (len - 0.24).abs() - s;
+            let dot = ((x - 0.34).powi(2) + (y - 0.34).powi(2)).sqrt() - s * 1.15;
+            frame.min(lens).min(dot)
+        }
+        VectorIcon::Eyedropper => {
+            let body = sd_segment(x, y, -0.44, 0.44, 0.24, -0.24) - s * 1.35;
+            let tip = sd_segment(x, y, -0.58, 0.58, -0.42, 0.42) - s * 0.9;
+            let collar = sd_segment(x, y, 0.06, -0.42, 0.42, -0.06) - s * 1.1;
+            let bulb = ((x - 0.38).powi(2) + (y + 0.38).powi(2)).sqrt() - 0.16;
+            body.min(tip).min(collar).min(bulb)
+        }
+        VectorIcon::Fingerprint => {
+            let r1 = (len - 0.16).abs() - s * 0.85;
+            let r2 = (len - 0.36).abs() - s * 0.85;
+            let r3 = (len - 0.56).abs() - s * 0.85;
+            if y > 0.38 && x.abs() < 0.24 {
+                1.0
+            } else {
+                r1.min(r2).min(r3)
+            }
+        }
+        VectorIcon::LyricsNote => {
+            let stem = sd_segment(x, y, 0.12, -0.54, 0.12, 0.36) - s;
+            let flag = sd_segment(x, y, 0.12, -0.54, 0.52, -0.34) - s;
+            let head = ((x - 0.02).powi(2) + (y - 0.38).powi(2)).sqrt() - 0.17;
+            let lines = sd_segment(x, y, -0.58, -0.26, -0.14, -0.26)
+                .min(sd_segment(x, y, -0.58, 0.02, -0.18, 0.02))
+                - s * 0.85;
+            stem.min(flag).min(head).min(lines)
+        }
+        VectorIcon::CatPet => {
+            let head = (len - 0.44).abs() - s;
+            let ear_l = sd_segment(x, y, -0.40, -0.22, -0.34, -0.62)
+                .min(sd_segment(x, y, -0.34, -0.62, -0.10, -0.40))
+                - s;
+            let ear_r = sd_segment(x, y, 0.40, -0.22, 0.34, -0.62)
+                .min(sd_segment(x, y, 0.34, -0.62, 0.10, -0.40))
+                - s;
+            let e1 = ((x + 0.16).powi(2) + (y + 0.02).powi(2)).sqrt() - s * 1.05;
+            let e2 = ((x - 0.16).powi(2) + (y + 0.02).powi(2)).sqrt() - s * 1.05;
+            head.min(ear_l).min(ear_r).min(e1).min(e2)
+        }
+        VectorIcon::SleepMoon => {
+            let outer = (len - 0.54).abs() - s;
+            let cut = ((x - 0.24).powi(2) + (y + 0.16).powi(2)).sqrt() - 0.42;
+            let crescent = outer.max(-cut);
+            let inner = ((x - 0.24).powi(2) + (y + 0.16).powi(2)).sqrt() - 0.42;
+            crescent.min(inner.abs() - s).max(len - 0.58)
+        }
+        VectorIcon::Restart => {
+            let arc = (len - 0.50).abs() - s;
+            let head = sd_segment(x, y, -0.46, -0.22, -0.46, -0.56)
+                .min(sd_segment(x, y, -0.46, -0.22, -0.14, -0.24))
+                - s;
+            arc.min(head)
         }
     }
 }

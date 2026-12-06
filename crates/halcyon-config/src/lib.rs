@@ -52,7 +52,10 @@ mod tests {
         std::fs::write(tmp.path().join(PORTABLE_FLAG_FILENAME), b"").unwrap();
         let paths = HalcyonPaths::discover(Some(tmp.path())).unwrap();
         assert!(paths.portable);
-        assert_eq!(paths.config_file, tmp.path().join("config").join("config.toml"));
+        assert_eq!(
+            paths.config_file,
+            tmp.path().join("config").join("config.toml")
+        );
     }
 
     #[test]
@@ -64,7 +67,9 @@ mod tests {
 
         let (store, outcome) = ConfigStore::open(paths).unwrap();
         assert!(outcome.created_default);
-        let record = outcome.quarantined.expect("corrupt file must be quarantined");
+        let record = outcome
+            .quarantined
+            .expect("corrupt file must be quarantined");
         assert!(record.quarantined_path.is_file());
         assert_eq!(store.snapshot(), HalcyonConfig::default());
     }
@@ -87,8 +92,14 @@ mod tests {
     #[test]
     fn expressive_cubic_bezier_endpoints_and_overshoot() {
         let silk = MotionProfile::from_preset(MotionPreset::ButterySilk);
-        assert_eq!(sample_cubic_bezier(silk.curves.expressive_default_spatial, 0.0), 0.0);
-        assert_eq!(sample_cubic_bezier(silk.curves.expressive_default_spatial, 1.0), 1.0);
+        assert_eq!(
+            sample_cubic_bezier(silk.curves.expressive_default_spatial, 0.0),
+            0.0
+        );
+        assert_eq!(
+            sample_cubic_bezier(silk.curves.expressive_default_spatial, 1.0),
+            1.0
+        );
         let mid = sample_cubic_bezier(silk.curves.expressive_default_spatial, 0.5);
         assert!(mid > 0.7 && mid <= 1.15, "unexpected mid value {mid}");
 

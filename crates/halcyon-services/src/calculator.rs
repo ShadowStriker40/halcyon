@@ -128,9 +128,7 @@ fn tokenize(input: &str) -> Option<Vec<Token>> {
                 };
                 i += 2;
                 let start = i;
-                while i < bytes.len()
-                    && (bytes[i] == b'_' || (bytes[i] as char).is_digit(radix))
-                {
+                while i < bytes.len() && (bytes[i] == b'_' || (bytes[i] as char).is_digit(radix)) {
                     i += 1;
                 }
                 if i == start {
@@ -458,7 +456,10 @@ fn try_evaluate_unit_conversion(input: &str) -> Option<MathEvalResult> {
 
     // Split left part into `<expr> <from_unit>` or `<number><from_unit>`.
     let (expr_str, from_unit_str) = if let Some(space_idx) = left_part.rfind(' ') {
-        (left_part[..space_idx].trim(), left_part[space_idx + 1..].trim())
+        (
+            left_part[..space_idx].trim(),
+            left_part[space_idx + 1..].trim(),
+        )
     } else {
         let split_at = left_part.rfind(|c: char| !c.is_ascii_alphabetic())? + 1;
         (left_part[..split_at].trim(), left_part[split_at..].trim())
