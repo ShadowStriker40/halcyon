@@ -268,7 +268,7 @@ impl OverviewState {
             self.selected_hwnd = filtered
                 .iter()
                 .find(|w| w.is_focused)
-                .or_else(|| filtered.first().copied())
+                .or_else(|| filtered.first())
                 .map(|w| w.hwnd_id);
         }
 
@@ -438,12 +438,15 @@ impl OverviewState {
             }
         }
 
-        for card in &self.card_hits {
-            if rect_contains(card.card_rect, px, py) {
-                self.selected_hwnd = Some(card.hwnd_id);
-                self.close();
-                return Some(OverviewAction::FocusWindow(card.hwnd_id));
-            }
+        let clicked_hwnd = self
+            .card_hits
+            .iter()
+            .find(|card| rect_contains(card.card_rect, px, py))
+            .map(|card| card.hwnd_id);
+        if let Some(hwnd_id) = clicked_hwnd {
+            self.selected_hwnd = Some(hwnd_id);
+            self.close();
+            return Some(OverviewAction::FocusWindow(hwnd_id));
         }
 
         None

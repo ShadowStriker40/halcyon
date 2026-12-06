@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-ui
 files: 20
-loc: 12580
+loc: 12583
 ---
 
 # `halcyon-ui` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 12580
 > DX12 WGSL Liquid Quartz shaders (circular smin, Dual-Kawase blur, Bad Apple mask), interruptible spring physics, and SDF WM_NCHITTEST evaluator
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-theme]]
 > **External Dependencies:** `ab_glyph`, `bytemuck`, `chrono`, `image`, `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 20 files, 12580 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 20 files, 12583 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -1017,7 +1017,7 @@ pub fn collect_liquid_rect( &self, config: &OsdConfig, bar_edge: ScreenEdge, dpi
 pub fn emit_draw_primitives( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, palette: &HalcyonPalette, budget: &RenderBudget, config: &OsdConfig, dpi_scale: f32,
 ```
 
-### `crates/halcyon-ui/src/overview.rs` (870 LOC)
+### `crates/halcyon-ui/src/overview.rs` (873 LOC)
 ```rust
 // L21
 pub struct OverviewWindowItem {
@@ -1083,9 +1083,9 @@ pub fn tick_and_layout( &mut self, dt_secs: f32, screen_w: f32, screen_h: f32, d
 pub fn handle_pointer_move(&mut self, px: f32, py: f32) -> bool
 // L415
 pub fn handle_left_click(&mut self, px: f32, py: f32) -> Option<OverviewAction>
-// L453
+// L456
 pub fn collect_liquid_rect(&self, dpi_scale: f32, out: &mut Vec<HitRect>)
-// L473
+// L476
 pub fn emit_draw_primitives( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, sprites: &SpriteAtlas, palette: &HalcyonPalette, budget: &RenderBudget, config: &OverviewConfig,
 ```
 

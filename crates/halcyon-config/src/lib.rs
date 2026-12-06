@@ -20,12 +20,12 @@ pub use motion::{
 pub use paths::{HalcyonPaths, PORTABLE_FLAG_FILENAME};
 pub use quarantine::QuarantineRecord;
 pub use schema::{
-    AppearanceConfig, AudioConfig, BackgroundConfig, BarConfig, DashboardConfig, DockConfig,
-    FrameConfig, GeneralConfig, HalcyonConfig, LauncherConfig, LockScreenConfig, MotionConfig,
-    NotificationsConfig, OsdConfig, OsdStyle, OverviewConfig, PluginsConfig, ScreenEdge,
-    ShellTakeoverMode, ShortcutsConfig, SidebarConfig, StudioConfig, TouchpadGesturesConfig,
-    UserPathsConfig, UtilitiesConfig, WallpaperSwitcherLayout, WindowLayoutMode,
-    WindowManagerConfig,
+    AiConfig, AppearanceConfig, AudioConfig, BackgroundConfig, BarConfig, DashboardConfig,
+    DockConfig, FrameConfig, GeneralConfig, HalcyonConfig, LauncherConfig, LockScreenConfig,
+    MotionConfig, NotificationsConfig, OsdConfig, OsdStyle, OverviewConfig, PluginsConfig,
+    ScreenEdge, ShellTakeoverMode, ShortcutsConfig, SidebarConfig, StudioConfig,
+    TouchpadGesturesConfig, UserPathsConfig, UtilitiesConfig, WallpaperSwitcherLayout,
+    WindowLayoutMode, WindowManagerConfig,
 };
 pub use store::{ConfigStore, LoadOutcome};
 
