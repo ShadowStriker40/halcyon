@@ -871,7 +871,9 @@ async fn main() -> Result<()> {
                             BarAction::ToggleLauncher => {
                                 launcher_state.toggle_or_dedup_open(LauncherMode::Unified, now);
                             }
-                            BarAction::SwitchWorkspace(ws) => wm.switch_workspace(ws),
+                            BarAction::SwitchWorkspace(ws) => {
+                                let _ = wm.switch_workspace(ws);
+                            }
                             BarAction::CycleWindowLayout => {
                                 active_layout_mode = cycle_layout(active_layout_mode);
                                 wm.set_active_layout(active_layout_mode);
