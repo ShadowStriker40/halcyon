@@ -156,4 +156,81 @@ impl UiDrawList {
             params: [0.0, 0.0, 2.0, 0.0],
         });
     }
+
+    /// Pushes an anti-aliased horizontal or vertical progress capsule (`value` in `0.0..=1.0`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn push_progress_bar(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        value: f32,
+        vertical: bool,
+        track_color: [f32; 4],
+        fill_color: [f32; 4],
+    ) {
+        let radius = (w.min(h) * 0.5).max(1.0);
+        self.push_rounded_rect(x, y, w, h, radius, track_color, 0.0, [0.0; 4], 0.0);
+        let p = value.clamp(0.0, 1.0);
+        if p <= 0.001 {
+            return;
+        }
+        if vertical {
+            let fh = (h * p).max(radius * 2.0).min(h);
+            self.push_rounded_rect(x, y + (h - fh), w, fh, radius, fill_color, 0.0, [0.0; 4], 0.0);
+        } else {
+            let fw = (w * p).max(radius * 2.0).min(w);
+            self.push_rounded_rect(x, y, fw, h, radius, fill_color, 0.0, [0.0; 4], 0.0);
+        }
+    }
+
+    /// Pushes a dense instanced sparkline histogram (`samples` normalized `0.0..=1.0`) inside `rect`.
+    pub fn push_sparkline(
+        &mut self,
+        rect: [f32; 4],
+        samples: &[f32],
+        bar_color: [f32; 4],
+        peak_color: [f32; 4],
+    ) {
+        let [x, y, w, h] = rect;
+        if samples.is_empty() || w <= 4.0 || h <= 4.0 {
+            return;
+        }
+        let n = samples.len();
+        let gap = if n > 48 { 1.0 } else { 2.0 };
+        let bar_w = ((w - gap * (n.saturating_sub(1) as f32)) / n as f32).max(1.5);
+        for (i, &raw) in samples.iter().enumerate() {
+            let v = raw.clamp(0.0, 1.0);
+            let bh = (h * v).max(2.0);
+            let bx = x + i as f32 * (bar_w + gap);
+            if bx + bar_w > x + w + 0.5 {
+                break;
+            }
+            let by = y + (h - bh);
+            self.push_rounded_rect(
+                bx,
+                by,
+                bar_w,
+                bh,
+                (bar_w * 0.45).min(3.0),
+                bar_color,
+                0.0,
+                [0.0; 4],
+                0.0,
+            );
+            let cap_h = 2.0_f32.min(bh);
+            self.push_rounded_rect(
+                bx,
+                by,
+                bar_w,
+                cap_h,
+                1.0,
+                peak_color,
+                0.0,
+                [0.0; 4],
+                0.0,
+            );
+        }
+    }
 }

@@ -243,13 +243,23 @@ pub const fn primary_lang_id_to_code(primary_lang_id: u16) -> &'static str {
     }
 }
 
-/// Stateful lightweight hardware telemetry sampler (`GetSystemTimes`, `GlobalMemoryStatusEx`, `GetDiskFreeSpaceExW`).
-#[derive(Debug, Default)]
+/// Stateful lightweight hardware telemetry sampler (`GetSystemTimes`, `GlobalMemoryStatusEx`,
+/// `GetDiskFreeSpaceExW`, and `GetIfTable2` network throughput).
+#[derive(Debug)]
 pub struct SystemTelemetryPoller {
     prev_idle: u64,
     prev_kernel: u64,
     prev_user: u64,
+    prev_net_rx: u64,
+    prev_net_tx: u64,
+    prev_net_at: Option<std::time::Instant>,
     initialized: bool,
+}
+
+impl Default for SystemTelemetryPoller {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SystemTelemetryPoller {
@@ -260,15 +270,19 @@ impl SystemTelemetryPoller {
             prev_idle: 0,
             prev_kernel: 0,
             prev_user: 0,
+            prev_net_rx: 0,
+            prev_net_tx: 0,
+            prev_net_at: None,
             initialized: false,
         }
     }
 
-    /// Samples live CPU, RAM, and primary drive metrics into a `TelemetrySnapshot`.
+    /// Samples live CPU, RAM, primary drive, and network throughput into a `TelemetrySnapshot`.
     pub fn sample(&mut self) -> TelemetrySnapshot {
         let cpu_percent = self.sample_cpu_percent();
         let (ram_used_bytes, ram_total_bytes) = sample_memory_bytes();
         let disk_used_percent = sample_system_disk_used_percent();
+        let (net_rx_bytes_per_sec, net_tx_bytes_per_sec) = self.sample_network_bytes_per_sec();
         TelemetrySnapshot {
             cpu_percent,
             cpu_temp_c: None,
@@ -277,8 +291,71 @@ impl SystemTelemetryPoller {
             ram_used_bytes,
             ram_total_bytes,
             disk_used_percent,
-            net_rx_bytes_per_sec: 0,
-            net_tx_bytes_per_sec: 0,
+            net_rx_bytes_per_sec,
+            net_tx_bytes_per_sec,
+        }
+    }
+
+    fn sample_network_bytes_per_sec(&mut self) -> (u64, u64) {
+        #[cfg(windows)]
+        {
+            use std::ptr::null_mut;
+            use std::time::Instant;
+            use windows_sys::Win32::NetworkManagement::IpHelper::{
+                FreeMibTable, GetIfTable2, MIB_IF_TABLE2,
+            };
+
+            let mut table_ptr: *mut MIB_IF_TABLE2 = null_mut();
+            // SAFETY: Allocates system interface table via `GetIfTable2` and frees it via `FreeMibTable`.
+            let status = unsafe { GetIfTable2(&mut table_ptr) };
+            if status != 0 || table_ptr.is_null() {
+                return (0, 0);
+            }
+
+            let mut total_rx: u64 = 0;
+            let mut total_tx: u64 = 0;
+            // SAFETY: `table_ptr` is non-null from successful `GetIfTable2`; `NumEntries` rows follow `Table`.
+            unsafe {
+                let count = (*table_ptr).NumEntries as usize;
+                let rows = std::slice::from_raw_parts((*table_ptr).Table.as_ptr(), count);
+                for row in rows {
+                    // Exclude software loopback (`IF_TYPE_SOFTWARE_LOOPBACK = 24`).
+                    if row.Type != 24 {
+                        total_rx = total_rx.saturating_add(row.InOctets);
+                        total_tx = total_tx.saturating_add(row.OutOctets);
+                    }
+                }
+                FreeMibTable(table_ptr as *const std::ffi::c_void);
+            }
+
+            let now = Instant::now();
+            if let Some(prev_at) = self.prev_net_at {
+                let dt = now.saturating_duration_since(prev_at).as_secs_f64();
+                let rx_rate = if dt > 0.05 {
+                    (total_rx.saturating_sub(self.prev_net_rx) as f64 / dt) as u64
+                } else {
+                    0
+                };
+                let tx_rate = if dt > 0.05 {
+                    (total_tx.saturating_sub(self.prev_net_tx) as f64 / dt) as u64
+                } else {
+                    0
+                };
+                self.prev_net_rx = total_rx;
+                self.prev_net_tx = total_tx;
+                self.prev_net_at = Some(now);
+                return (rx_rate, tx_rate);
+            }
+
+            self.prev_net_rx = total_rx;
+            self.prev_net_tx = total_tx;
+            self.prev_net_at = Some(now);
+            (0, 0)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (&self.prev_net_rx, &self.prev_net_tx, &self.prev_net_at);
+            (0, 0)
         }
     }
 

@@ -8,6 +8,25 @@ use std::collections::BTreeSet;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+pub mod calculator;
+pub mod emoji_catalog;
+pub mod error;
+pub mod fuzzy;
+pub mod notes;
+pub mod wallhaven;
+pub mod weather;
+
+pub use calculator::{evaluate_math_expression, MathEvalResult};
+pub use emoji_catalog::{search_emoji_catalog, EmojiSymbolEntry, EMOJI_SYMBOL_CATALOG};
+pub use error::ServiceError;
+pub use fuzzy::fuzzy_score;
+pub use notes::{NoteDocument, NotesStore};
+pub use wallhaven::{WallhavenCategoryFilter, WallhavenClient, WallhavenWallpaperEntry};
+pub use weather::{
+    map_wmo_code, DailyForecastSlot, HourlyForecastSlot, WeatherClient, WeatherConditionKind,
+    WeatherForecastSnapshot,
+};
+
 /// Named Do-Not-Disturb hold manager (prevents Dino game / Gaming Mode from clobbering user DND).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DndHoldRegistry {

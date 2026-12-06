@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 use std::num::NonZeroIsize;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,9 @@ use wgpu::rwh::{
 use halcyon_ui::{hit_test_point, LiquidHitScene};
 
 use crate::error::Win11Error;
+use crate::touchpad::TouchpadGesture;
+#[cfg(windows)]
+use crate::touchpad::TouchpadGestureRecognizer;
 use crate::workarea::PixelRect;
 
 /// Mouse button reported by `ShellInputEvent`.
@@ -55,6 +59,15 @@ pub enum ShellInputEvent {
         delta_x: f32,
         delta_y: f32,
     },
+    KeyInput {
+        vk: u16,
+        scan_code: u16,
+        pressed: bool,
+        modifiers: ModifiersState,
+    },
+    TextChar(char),
+    Touchpad(TouchpadGesture),
+    ClipboardUpdated,
     DpiScaleChanged {
         scale: f32,
         new_bounds: PixelRect,
@@ -68,6 +81,7 @@ struct WndProcContext {
     events: Arc<Mutex<VecDeque<ShellInputEvent>>>,
     bounds: Arc<RwLock<PixelRect>>,
     dpi_scale: Arc<RwLock<f32>>,
+    touchpad: Mutex<TouchpadGestureRecognizer>,
 }
 
 /// Live transparent topmost shell overlay window spanning a physical Windows 11 monitor.
@@ -81,6 +95,8 @@ pub struct OverlayWindow {
     dpi_scale: Arc<RwLock<f32>>,
     hit_scene: Arc<RwLock<LiquidHitScene>>,
     events: Arc<Mutex<VecDeque<ShellInputEvent>>>,
+    keyboard_interactive: AtomicBool,
+    saved_foreground_hwnd: AtomicUsize,
     #[cfg(windows)]
     ctx_ptr: usize,
 }
@@ -117,7 +133,56 @@ impl OverlayWindow {
                 dpi_scale: dpi_lock,
                 hit_scene,
                 events,
+                keyboard_interactive: AtomicBool::new(false),
+                saved_foreground_hwnd: AtomicUsize::new(0),
             }))
+        }
+    }
+
+    /// Switches the overlay window between non-activating chrome (`WS_EX_NOACTIVATE`) and
+    /// keyboard-interactive focus mode (for Launcher, Notes, Wallhaven Search, and ConPTY Terminal),
+    /// automatically saving and restoring the user's previous foreground window (`FocusReturn`).
+    pub fn set_keyboard_interactive(&self, interactive: bool) {
+        let prev = self.keyboard_interactive.swap(interactive, Ordering::SeqCst);
+        if prev == interactive {
+            return;
+        }
+        #[cfg(windows)]
+        {
+            use windows_sys::Win32::Foundation::HWND;
+            use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                GetForegroundWindow, GetWindowLongPtrW, IsWindow, SetForegroundWindow,
+                SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOACTIVATE,
+            };
+
+            if self.hwnd_raw == 0 {
+                return;
+            }
+            let hwnd = self.hwnd_raw as HWND;
+            // SAFETY: Toggles `WS_EX_NOACTIVATE` on our owned overlay HWND and saves/restores foreground HWND.
+            unsafe {
+                let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                if interactive {
+                    let fg = GetForegroundWindow();
+                    if !fg.is_null() && (fg as usize) != self.hwnd_raw {
+                        self.saved_foreground_hwnd
+                            .store(fg as usize, Ordering::SeqCst);
+                    }
+                    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & !(WS_EX_NOACTIVATE as isize));
+                    let _ = SetForegroundWindow(hwnd);
+                    let _ = SetFocus(hwnd);
+                } else {
+                    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | (WS_EX_NOACTIVATE as isize));
+                    let saved = self.saved_foreground_hwnd.swap(0, Ordering::SeqCst);
+                    if saved != 0 {
+                        let target = saved as HWND;
+                        if IsWindow(target) != 0 {
+                            let _ = SetForegroundWindow(target);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -207,14 +272,15 @@ impl Drop for OverlayWindow {
         #[cfg(windows)]
         {
             use windows_sys::Win32::Foundation::HWND;
+            use windows_sys::Win32::System::DataExchange::RemoveClipboardFormatListener;
             use windows_sys::Win32::UI::WindowsAndMessaging::{
                 DestroyWindow, SetWindowLongPtrW, GWLP_USERDATA,
             };
             if self.hwnd_raw != 0 {
                 let hwnd = self.hwnd_raw as HWND;
-                // SAFETY: Detaches GWLP_USERDATA prior to `DestroyWindow` so `wnd_proc` never
-                // dereferences freed context memory during teardown, then drops the boxed context.
+                // SAFETY: Unregisters clipboard listener and detaches GWLP_USERDATA prior to `DestroyWindow`.
                 unsafe {
+                    RemoveClipboardFormatListener(hwnd);
                     SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
                     DestroyWindow(hwnd);
                 }
@@ -315,12 +381,17 @@ fn create_win32_overlay(
         events: Arc::clone(&events),
         bounds: Arc::clone(&bounds_lock),
         dpi_scale: Arc::clone(&dpi_lock),
+        touchpad: Mutex::new(TouchpadGestureRecognizer::new()),
     });
     let ctx_ptr = Box::into_raw(ctx) as usize;
 
-    // SAFETY: Stores `WndProcContext` pointer in `GWLP_USERDATA` and promotes window without stealing focus.
+    // SAFETY: Stores `WndProcContext` pointer in `GWLP_USERDATA`, registers clipboard & touchpad
+    // Raw Input listeners, and promotes window without stealing focus.
     unsafe {
+        use windows_sys::Win32::System::DataExchange::AddClipboardFormatListener;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, ctx_ptr as isize);
+        let _ = AddClipboardFormatListener(hwnd);
+        let _ = crate::touchpad::register_touchpad_raw_input(hwnd);
         SetWindowPos(
             hwnd,
             HWND_TOPMOST,
@@ -347,6 +418,8 @@ fn create_win32_overlay(
         dpi_scale: dpi_lock,
         hit_scene,
         events,
+        keyboard_interactive: AtomicBool::new(false),
+        saved_foreground_hwnd: AtomicUsize::new(0),
         ctx_ptr,
     }))
 }
@@ -360,13 +433,17 @@ unsafe extern "system" fn overlay_wnd_proc(
 ) -> windows_sys::Win32::Foundation::LRESULT {
     use windows_sys::Win32::Foundation::{POINT, RECT};
     use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LWIN, VK_MENU, VK_RWIN};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DefWindowProcW, GetWindowLongPtrW, GWLP_USERDATA, HTCLIENT, HTTRANSPARENT,
-        WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
-        WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST, WM_RBUTTONDOWN,
-        WM_RBUTTONUP,
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        GetKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
     };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        DefWindowProcW, GetWindowLongPtrW, GWLP_USERDATA, HTCLIENT, HTTRANSPARENT, WM_CHAR,
+        WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
+        WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST,
+        WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    };
+    const WM_INPUT_MSG: u32 = 0x00FF;
+    const WM_CLIPBOARDUPDATE_MSG: u32 = 0x031D;
 
     let raw_ctx = GetWindowLongPtrW(hwnd, GWLP_USERDATA);
     if raw_ctx == 0 {
@@ -489,6 +566,54 @@ unsafe extern "system" fn overlay_wnd_proc(
                 q.push_back(ShellInputEvent::DisplayTopologyChanged);
             }
             0
+        }
+        WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP => {
+            let pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+            let vk = (wparam & 0xFFFF) as u16;
+            let scan_code = ((lparam >> 16) & 0xFF) as u16;
+            let modifiers = ModifiersState {
+                ctrl: (GetKeyState(i32::from(VK_CONTROL)) as u16 & 0x8000) != 0,
+                shift: (GetKeyState(i32::from(VK_SHIFT)) as u16 & 0x8000) != 0,
+                alt: (GetKeyState(i32::from(VK_MENU)) as u16 & 0x8000) != 0,
+                win: ((GetKeyState(i32::from(VK_LWIN)) | GetKeyState(i32::from(VK_RWIN))) as u16
+                    & 0x8000)
+                    != 0,
+            };
+            if let Ok(mut q) = ctx.events.lock() {
+                q.push_back(ShellInputEvent::KeyInput {
+                    vk,
+                    scan_code,
+                    pressed,
+                    modifiers,
+                });
+            }
+            0
+        }
+        WM_CHAR => {
+            if let Some(ch) = char::from_u32(wparam as u32) {
+                if !ch.is_control() {
+                    if let Ok(mut q) = ctx.events.lock() {
+                        q.push_back(ShellInputEvent::TextChar(ch));
+                    }
+                }
+            }
+            0
+        }
+        WM_CLIPBOARDUPDATE_MSG => {
+            if let Ok(mut q) = ctx.events.lock() {
+                q.push_back(ShellInputEvent::ClipboardUpdated);
+            }
+            0
+        }
+        WM_INPUT_MSG => {
+            if let Ok(mut rec) = ctx.touchpad.lock() {
+                if let Some(gesture) = crate::touchpad::process_wm_input(lparam, &mut rec) {
+                    if let Ok(mut q) = ctx.events.lock() {
+                        q.push_back(ShellInputEvent::Touchpad(gesture));
+                    }
+                }
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }

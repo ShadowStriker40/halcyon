@@ -14,6 +14,8 @@ workspace = true
 [dependencies]
 ab_glyph.workspace = true
 bytemuck.workspace = true
+chrono.workspace = true
+halcyon-audio.workspace = true
 halcyon-config.workspace = true
 halcyon-gpu.workspace = true
 halcyon-services.workspace = true

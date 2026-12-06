@@ -4,23 +4,47 @@
 //! safe, testable APIs backed by the transactional `RestoreJournal` and isolated
 //! `Ctrl + Shift + Alt + R` Panic Watchdog.
 
+pub mod app_indexer;
+pub mod audio_bridge;
+pub mod clipboard;
+pub mod conpty;
 pub mod error;
+pub mod input_hooks;
 pub mod keepawake;
 pub mod live_desktop;
+pub mod media_gsmtc;
+pub mod osd_suppress;
 pub mod overlay_window;
 pub mod panic_hotkey;
 pub mod power_game;
 pub mod priority_boot;
 pub mod restore_journal;
 pub mod shell_cloak;
+pub mod touchpad;
 pub mod workarea;
 
+pub use app_indexer::{
+    apply_desktop_wallpaper, discover_installed_apps, discover_local_wallpapers, launch_app_entry,
+    launch_shell_target, InstalledAppEntry, LocalWallpaperEntry,
+};
+pub use audio_bridge::WasapiAudioBridge;
+pub use clipboard::{
+    read_clipboard_text, write_clipboard_text, ClipboardEntry, ClipboardHistoryManager,
+};
+pub use conpty::{
+    AnsiTerminalBuffer, ConPtyTerminalSession, TerminalGridSnapshot, TerminalLine, TerminalSpan,
+};
 pub use error::Win11Error;
+pub use input_hooks::{GlobalHotkeyAction, GlobalInputHook, KeyChord};
 pub use keepawake::{KeepAwakeController, KeepAwakeDuration};
 pub use live_desktop::{
     activate_or_toggle_window, enumerate_running_windows, minimize_all_windows,
     primary_lang_id_to_code, query_keyboard_lock_status, KeyboardLockStatus, RunningWindowEntry,
     SystemTelemetryPoller,
+};
+pub use media_gsmtc::{GsmtcMediaBridge, MediaTransportCommand};
+pub use osd_suppress::{
+    is_compact_win11_osd_rect, DisplayBrightnessController, NativeOsdSuppressor,
 };
 pub use overlay_window::{ModifiersState, OverlayWindow, PointerButton, ShellInputEvent};
 pub use panic_hotkey::{PanicWatchdog, PANIC_HOTKEY_ID};
@@ -33,6 +57,10 @@ pub use restore_journal::{RestoreJournal, RestoreJournalState, SavedMonitorWorkA
 pub use shell_cloak::{
     emergency_restore_windows_shell, engage_takeover, launch_file_explorer_window,
     validate_pure_shell_binary, ShellTakeoverReport,
+};
+pub use touchpad::{
+    parse_ptp_hid_report_heuristic, TouchpadContactFrame, TouchpadGesture,
+    TouchpadGestureRecognizer,
 };
 pub use workarea::{
     apply_primary_workarea, compute_halcyon_workarea, enumerate_monitors, MonitorInfo, PixelRect,

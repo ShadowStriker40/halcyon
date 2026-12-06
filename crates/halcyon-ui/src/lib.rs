@@ -6,9 +6,12 @@
 
 pub mod bar;
 pub mod compositor;
+pub mod dashboard;
 pub mod dock;
 pub mod glyph_atlas;
 pub mod hit_test;
+pub mod launcher;
+pub mod osd;
 pub mod primitives;
 pub mod spring;
 
@@ -18,12 +21,24 @@ pub use bar::{
     move_widget_in_config, BarAction, BarDragSession, BarLayoutGeometry, BarPopoutState, BarState,
     BarTelemetryContext, BarWidgetKind, BarZone, LaidOutWidget, PowerAction, StatusIconKind,
 };
-pub use compositor::{build_shell_frame, AssembledShellFrame, CompositorError, ShellCompositor};
+pub use compositor::{
+    build_shell_frame, build_shell_frame_with_drawers, AssembledShellFrame, CompositorError,
+    ShellCompositor, ShellDrawersFrame,
+};
+pub use dashboard::{
+    DashboardAction, DashboardDataContext, DashboardState, DashboardTab, DashboardTerminalRow,
+    TelemetryHistory,
+};
 pub use dock::{
     compute_raised_cosine_magnification, DockAction, DockItemState, DockState, DockWindowSnapshot,
 };
 pub use glyph_atlas::{CachedGlyph, FontFace, GlyphAtlas, VectorIcon, ATLAS_DIM};
 pub use hit_test::{evaluate_scene_sdf, hit_test_point, smin_circular, HitRect, LiquidHitScene};
+pub use launcher::{
+    LauncherAction, LauncherAppItem, LauncherClipboardItem, LauncherDataContext, LauncherMode,
+    LauncherShellCommand, LauncherState, WallpaperCandidate,
+};
+pub use osd::{OsdAction, OsdChannel, OsdState};
 pub use primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
 pub use spring::Spring1D;
 

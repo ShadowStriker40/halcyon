@@ -8,13 +8,16 @@ use anyhow::{bail, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 
-use halcyon_config::{ConfigStore, GpuMode, HalcyonPaths, ScreenEdge};
+use halcyon_config::{
+    ConfigStore, GpuMode, HalcyonPaths, OsdStyle, ScreenEdge, WallpaperSwitcherLayout,
+};
 use halcyon_gpu::{enumerate_system_adapters, select_adapters, PowerGovernor};
+use halcyon_services::{evaluate_math_expression, fuzzy_score};
 use halcyon_theme::{builtin_preset, BUILTIN_PRESET_IDS};
 use halcyon_ui::{move_widget_in_config, BarWidgetKind, BarZone};
 use halcyon_win11::{
-    emergency_restore_windows_shell, enumerate_monitors, query_power_source, register_boot_task,
-    unregister_boot_task, RestoreJournal,
+    discover_installed_apps, emergency_restore_windows_shell, enumerate_monitors,
+    query_power_source, register_boot_task, unregister_boot_task, RestoreJournal,
 };
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -57,6 +60,46 @@ impl From<StudioEdge> for ScreenEdge {
     }
 }
 
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum StudioOsdStyle {
+    EdgeLiquid,
+    Pill,
+    Compact,
+    Radial,
+    FloatingCard,
+    MinimalBar,
+}
+
+impl From<StudioOsdStyle> for OsdStyle {
+    fn from(value: StudioOsdStyle) -> Self {
+        match value {
+            StudioOsdStyle::EdgeLiquid => Self::EdgeLiquid,
+            StudioOsdStyle::Pill => Self::Pill,
+            StudioOsdStyle::Compact => Self::Compact,
+            StudioOsdStyle::Radial => Self::Radial,
+            StudioOsdStyle::FloatingCard => Self::FloatingCard,
+            StudioOsdStyle::MinimalBar => Self::MinimalBar,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum StudioWallpaperLayout {
+    BottomStrip,
+    SlantedCarousel3d,
+    HexagonalHoneycomb,
+}
+
+impl From<StudioWallpaperLayout> for WallpaperSwitcherLayout {
+    fn from(value: StudioWallpaperLayout) -> Self {
+        match value {
+            StudioWallpaperLayout::BottomStrip => Self::BottomStrip,
+            StudioWallpaperLayout::SlantedCarousel3d => Self::SlantedCarousel3d,
+            StudioWallpaperLayout::HexagonalHoneycomb => Self::HexagonalHoneycomb,
+        }
+    }
+}
+
 #[derive(Debug, Parser)]
 #[command(
     name = "halcyon",
@@ -92,7 +135,7 @@ enum Command {
     MoveWidget {
         /// Widget ID (e.g., `gpuModePill`, `clock`, `statusIcon:battery`).
         widget: String,
-        /// Target zone (`left`, `center`, `right`, `overflow`, `off`).
+        /// Target zone (`left`, `center`, `right`, `overflow`, or `off`).
         zone: String,
         /// Optional sibling widget ID to insert immediately before.
         #[arg(long)]
@@ -114,6 +157,27 @@ enum Command {
         /// Set raised-cosine hover magnification multiplier (`1.0` to `2.0`).
         #[arg(long)]
         magnification: Option<f32>,
+    },
+    /// Select one of the 6 Volume/Brightness OSD visual styles.
+    SetOsdStyle {
+        #[arg(value_enum)]
+        style: StudioOsdStyle,
+    },
+    /// Select one of the 3 Launcher Wallpaper Switcher layouts.
+    SetWallpaperLayout {
+        #[arg(value_enum)]
+        layout: StudioWallpaperLayout,
+    },
+    /// Evaluate a math expression or unit conversion using Halcyon's instant Launcher engine.
+    EvalMath {
+        /// Expression to evaluate (e.g., `"(2+3)*4^2"`, `"100 km to mi"`, `"0xFF + 16"`).
+        expression: String,
+    },
+    /// Search installed Windows Start Menu apps via Halcyon's fuzzy matcher.
+    ListApps {
+        /// Optional fuzzy query filter.
+        #[arg(default_value = "")]
+        query: String,
     },
     /// Register zero-delay High-Priority Windows Logon boot task.
     InstallBootTask,
@@ -138,6 +202,11 @@ struct DiagnosticsReport {
     builtin_bar_widgets: usize,
     dock_island_mode: bool,
     dock_intellihide: bool,
+    osd_style: OsdStyle,
+    suppress_native_osd: bool,
+    wallpaper_layout: WallpaperSwitcherLayout,
+    conpty_terminal_enabled: bool,
+    indexed_apps: usize,
     panic_hotkey: String,
 }
 
@@ -253,6 +322,43 @@ async fn main() -> Result<()> {
                 summary.0, summary.1, summary.2
             );
         }
+        Some(Command::SetOsdStyle { style }) => {
+            let mut cfg = store.snapshot();
+            let applied: OsdStyle = style.into();
+            cfg.osd.style = applied;
+            store.save(cfg)?;
+            println!("Updated Halcyon OSD style to {applied:?}");
+        }
+        Some(Command::SetWallpaperLayout { layout }) => {
+            let mut cfg = store.snapshot();
+            let applied: WallpaperSwitcherLayout = layout.into();
+            cfg.launcher.wallpaper_layout = applied;
+            store.save(cfg)?;
+            println!("Updated Halcyon Wallpaper Switcher layout to {applied:?}");
+        }
+        Some(Command::EvalMath { expression }) => {
+            if let Some(res) = evaluate_math_expression(&expression) {
+                println!("{}", serde_json::to_string_pretty(&res)?);
+            } else {
+                bail!("could not evaluate math expression `{expression}`");
+            }
+        }
+        Some(Command::ListApps { query }) => {
+            let apps = discover_installed_apps();
+            let mut filtered: Vec<_> = apps
+                .into_iter()
+                .filter_map(|app| {
+                    if query.trim().is_empty() {
+                        Some((0, app))
+                    } else {
+                        fuzzy_score(&query, &app.name).map(|s| (s, app))
+                    }
+                })
+                .collect();
+            filtered.sort_by(|a, b| b.0.cmp(&a.0));
+            let top: Vec<_> = filtered.into_iter().take(25).map(|(_, a)| a).collect();
+            println!("{}", serde_json::to_string_pretty(&top)?);
+        }
         Some(Command::InstallBootTask) => {
             let shell_exe = exe_dir
                 .map(|d| d.join("halcyon-shell.exe"))
@@ -273,6 +379,7 @@ async fn main() -> Result<()> {
             let selected_gpu =
                 select_adapters(&adapters, &cfg.gpu_power, budget.forbid_dgpu_wakeup).ok();
             let palette = builtin_preset(&cfg.appearance.active_scheme, cfg.appearance.dark_mode);
+            let indexed_apps = discover_installed_apps().len();
 
             let report = DiagnosticsReport {
                 version: env!("CARGO_PKG_VERSION"),
@@ -290,6 +397,11 @@ async fn main() -> Result<()> {
                 builtin_bar_widgets: BarWidgetKind::BUILTIN_IDS.len(),
                 dock_island_mode: cfg.dock.detached_island,
                 dock_intellihide: cfg.dock.intellihide,
+                osd_style: cfg.osd.style,
+                suppress_native_osd: cfg.osd.suppress_native_windows_osd,
+                wallpaper_layout: cfg.launcher.wallpaper_layout,
+                conpty_terminal_enabled: cfg.dashboard.enable_conpty_terminal,
+                indexed_apps,
                 panic_hotkey: cfg.shortcuts.panic_restore,
             };
             println!("{}", serde_json::to_string_pretty(&report)?);

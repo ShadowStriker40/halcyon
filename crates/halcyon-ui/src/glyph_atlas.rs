@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::primitives::UiDrawList;
 
-/// Default square texture dimension (`1024x1024` `R8Unorm` = 1 MB VRAM).
-pub const ATLAS_DIM: u32 = 1024;
+/// Default square texture dimension (`2048x2048` `R8Unorm` = 4 MB VRAM).
+pub const ATLAS_DIM: u32 = 2048;
 
 /// Which bundled typeface family to render text with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -23,7 +23,7 @@ pub enum FontFace {
     MonoTabular,
 }
 
-/// Complete catalog of 32 uniform-stroke geometric vector icons rasterized into the atlas.
+/// Complete catalog of 50 uniform-stroke geometric vector icons rasterized into the atlas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum VectorIcon {
     HalcyonLogo,
@@ -58,10 +58,28 @@ pub enum VectorIcon {
     LayoutFloating,
     LayoutTiling,
     ShowDesktopStrip,
+    Search,
+    Calculator,
+    Clipboard,
+    Wallpaper,
+    Terminal,
+    MediaPlay,
+    MediaPause,
+    MediaPrev,
+    MediaNext,
+    Brightness,
+    Palette,
+    Calendar,
+    Folder,
+    Copy,
+    Check,
+    Close,
+    Download,
+    Sparkles,
 }
 
 impl VectorIcon {
-    /// Complete ordered slice of all 32 built-in geometric vector icons.
+    /// Complete ordered slice of all 50 built-in geometric vector icons.
     pub const ALL: &'static [Self] = &[
         Self::HalcyonLogo,
         Self::Wifi,
@@ -95,6 +113,24 @@ impl VectorIcon {
         Self::LayoutFloating,
         Self::LayoutTiling,
         Self::ShowDesktopStrip,
+        Self::Search,
+        Self::Calculator,
+        Self::Clipboard,
+        Self::Wallpaper,
+        Self::Terminal,
+        Self::MediaPlay,
+        Self::MediaPause,
+        Self::MediaPrev,
+        Self::MediaNext,
+        Self::Brightness,
+        Self::Palette,
+        Self::Calendar,
+        Self::Folder,
+        Self::Copy,
+        Self::Check,
+        Self::Close,
+        Self::Download,
+        Self::Sparkles,
     ];
 }
 
@@ -692,5 +728,129 @@ fn icon_sdf(icon: VectorIcon, x: f32, y: f32, s: f32) -> f32 {
             outer.min(vdiv).min(hdiv)
         }
         VectorIcon::ShowDesktopStrip => sd_segment(x, y, 0.0, -0.64, 0.0, 0.64) - s,
+        VectorIcon::Search => {
+            let lens = (((x + 0.14).powi(2) + (y + 0.14).powi(2)).sqrt() - 0.42).abs() - s;
+            let handle = sd_segment(x, y, 0.18, 0.18, 0.66, 0.66) - s * 1.1;
+            lens.min(handle)
+        }
+        VectorIcon::Calculator => {
+            let body = sd_box_outline(x, y, 0.54, 0.64, 0.12) - s;
+            let disp = sd_segment(x, y, -0.32, -0.34, 0.32, -0.34) - s * 0.9;
+            let dot1 = ((x + 0.22).powi(2) + (y - 0.08).powi(2)).sqrt() - s * 1.05;
+            let dot2 = ((x - 0.22).powi(2) + (y - 0.08).powi(2)).sqrt() - s * 1.05;
+            let dot3 = ((x + 0.22).powi(2) + (y - 0.36).powi(2)).sqrt() - s * 1.05;
+            let dot4 = ((x - 0.22).powi(2) + (y - 0.36).powi(2)).sqrt() - s * 1.05;
+            body.min(disp).min(dot1).min(dot2).min(dot3).min(dot4)
+        }
+        VectorIcon::Clipboard => {
+            let board = sd_box_outline(x, y - 0.08, 0.52, 0.58, 0.10) - s;
+            let clip = sd_box_outline(x, y + 0.56, 0.24, 0.12, 0.05) - s * 0.85;
+            board.min(clip)
+        }
+        VectorIcon::Wallpaper => {
+            let frame = sd_box_outline(x, y, 0.66, 0.50, 0.10) - s;
+            let mtn = sd_segment(x, y, -0.46, 0.32, -0.10, -0.10)
+                .min(sd_segment(x, y, -0.10, -0.10, 0.16, 0.16))
+                .min(sd_segment(x, y, 0.16, 0.16, 0.46, -0.18))
+                - s * 0.85;
+            let sun = ((x - 0.34).powi(2) + (y + 0.22).powi(2)).sqrt() - s * 1.1;
+            frame.min(mtn).min(sun)
+        }
+        VectorIcon::Terminal => {
+            let frame = sd_box_outline(x, y, 0.66, 0.52, 0.10) - s;
+            let chevron = sd_segment(x, y, -0.36, -0.20, -0.10, 0.0)
+                .min(sd_segment(x, y, -0.10, 0.0, -0.36, 0.20))
+                - s * 0.9;
+            let cursor = sd_segment(x, y, 0.04, 0.20, 0.38, 0.20) - s * 0.9;
+            frame.min(chevron).min(cursor)
+        }
+        VectorIcon::MediaPlay => {
+            sd_segment(x, y, -0.34, -0.54, 0.52, 0.0)
+                .min(sd_segment(x, y, 0.52, 0.0, -0.34, 0.54))
+                .min(sd_segment(x, y, -0.34, 0.54, -0.34, -0.54))
+                - s
+        }
+        VectorIcon::MediaPause => {
+            let l = sd_segment(x, y, -0.28, -0.52, -0.28, 0.52) - s * 1.15;
+            let r = sd_segment(x, y, 0.28, -0.52, 0.28, 0.52) - s * 1.15;
+            l.min(r)
+        }
+        VectorIcon::MediaPrev => {
+            let bar = sd_segment(x, y, -0.50, -0.48, -0.50, 0.48) - s;
+            let tri = sd_segment(x, y, 0.46, -0.46, -0.24, 0.0)
+                .min(sd_segment(x, y, -0.24, 0.0, 0.46, 0.46))
+                .min(sd_segment(x, y, 0.46, 0.46, 0.46, -0.46))
+                - s;
+            bar.min(tri)
+        }
+        VectorIcon::MediaNext => {
+            let bar = sd_segment(x, y, 0.50, -0.48, 0.50, 0.48) - s;
+            let tri = sd_segment(x, y, -0.46, -0.46, 0.24, 0.0)
+                .min(sd_segment(x, y, 0.24, 0.0, -0.46, 0.46))
+                .min(sd_segment(x, y, -0.46, 0.46, -0.46, -0.46))
+                - s;
+            bar.min(tri)
+        }
+        VectorIcon::Brightness => {
+            let core = (len - 0.28).abs() - s;
+            let rays = sd_segment(x.abs(), y.abs(), 0.48, 0.0, 0.72, 0.0)
+                .min(sd_segment(x.abs(), y.abs(), 0.0, 0.48, 0.0, 0.72))
+                .min(sd_segment(x.abs(), y.abs(), 0.34, 0.34, 0.52, 0.52))
+                - s * 0.9;
+            core.min(rays)
+        }
+        VectorIcon::Palette => {
+            let ring = (len - 0.58).abs() - s;
+            let d1 = ((x + 0.24).powi(2) + (y + 0.14).powi(2)).sqrt() - s * 1.1;
+            let d2 = ((x - 0.22).powi(2) + (y + 0.16).powi(2)).sqrt() - s * 1.1;
+            let d3 = ((x + 0.02).powi(2) + (y - 0.24).powi(2)).sqrt() - s * 1.1;
+            ring.min(d1).min(d2).min(d3)
+        }
+        VectorIcon::Calendar => {
+            let box_d = sd_box_outline(x, y - 0.06, 0.58, 0.52, 0.10) - s;
+            let hdr = sd_segment(x, y, -0.56, -0.22, 0.56, -0.22) - s * 0.85;
+            let p1 = sd_segment(x, y, -0.28, -0.68, -0.28, -0.46) - s;
+            let p2 = sd_segment(x, y, 0.28, -0.68, 0.28, -0.46) - s;
+            box_d.min(hdr).min(p1).min(p2)
+        }
+        VectorIcon::Folder => {
+            let body = sd_box_outline(x, y - 0.08, 0.64, 0.44, 0.10) - s;
+            let tab = sd_segment(x, y, -0.62, -0.44, -0.10, -0.44)
+                .min(sd_segment(x, y, -0.10, -0.44, 0.06, -0.32))
+                - s;
+            body.min(tab)
+        }
+        VectorIcon::Copy => {
+            let front = sd_box_outline(x - 0.14, y - 0.14, 0.40, 0.46, 0.08) - s;
+            let back = sd_segment(x, y, -0.52, 0.26, -0.52, -0.54)
+                .min(sd_segment(x, y, -0.52, -0.54, 0.24, -0.54))
+                - s;
+            front.min(back)
+        }
+        VectorIcon::Check => {
+            sd_segment(x, y, -0.52, 0.04, -0.14, 0.44)
+                .min(sd_segment(x, y, -0.14, 0.44, 0.56, -0.40))
+                - s * 1.05
+        }
+        VectorIcon::Close => {
+            sd_segment(x, y, -0.46, -0.46, 0.46, 0.46)
+                .min(sd_segment(x, y, 0.46, -0.46, -0.46, 0.46))
+                - s * 1.05
+        }
+        VectorIcon::Download => {
+            let stem = sd_segment(x, y, 0.0, -0.56, 0.0, 0.28)
+                .min(sd_segment(x, y, -0.28, 0.02, 0.0, 0.30))
+                .min(sd_segment(x, y, 0.28, 0.02, 0.0, 0.30))
+                - s;
+            let tray = sd_segment(x, y, -0.54, 0.56, 0.54, 0.56) - s;
+            stem.min(tray)
+        }
+        VectorIcon::Sparkles => {
+            let v = sd_segment(x, y, 0.0, -0.68, 0.0, 0.68) - s;
+            let h = sd_segment(x, y, -0.68, 0.0, 0.68, 0.0) - s;
+            let d1 = sd_segment(x, y, -0.34, -0.34, 0.34, 0.34) - s * 0.75;
+            let d2 = sd_segment(x, y, 0.34, -0.34, -0.34, 0.34) - s * 0.75;
+            v.min(h).min(d1).min(d2)
+        }
     }
 }

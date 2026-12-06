@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 chrono.workspace = true
+halcyon-audio.workspace = true
 halcyon-config.workspace = true
 halcyon-gpu.workspace = true
 halcyon-services.workspace = true
@@ -24,6 +25,7 @@ tracing.workspace = true
 wgpu.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+windows.workspace = true
 windows-sys.workspace = true
 
 [dev-dependencies]

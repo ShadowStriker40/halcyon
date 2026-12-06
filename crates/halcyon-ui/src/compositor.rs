@@ -13,9 +13,12 @@ use halcyon_gpu::RenderBudget;
 use halcyon_theme::HalcyonPalette;
 
 use crate::bar::{BarState, BarTelemetryContext};
+use crate::dashboard::{DashboardDataContext, DashboardState};
 use crate::dock::DockState;
 use crate::glyph_atlas::{GlyphAtlas, ATLAS_DIM};
 use crate::hit_test::{HitRect, LiquidHitScene};
+use crate::launcher::LauncherState;
+use crate::osd::OsdState;
 use crate::primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
 use crate::{
     LiquidFrameUniforms, LiquidRectUniform, KAWASE_BLUR_WGSL, LIQUID_FRAME_WGSL,
@@ -54,6 +57,14 @@ pub struct AssembledShellFrame {
     pub draw_list: UiDrawList,
 }
 
+/// Optional Wave 3 morphing drawer & OSD surfaces layered over the Bar and Dock.
+pub struct ShellDrawersFrame<'a> {
+    pub launcher: &'a LauncherState,
+    pub dashboard: &'a mut DashboardState,
+    pub dashboard_data: &'a DashboardDataContext<'a>,
+    pub osd: &'a OsdState,
+}
+
 /// Pure-CPU deterministic builder uniting Config, Palette, RenderBudget, Bar, and Dock into
 /// GPU uniforms, `WM_NCHITTEST` SDF geometry, and batched UI primitives.
 #[allow(clippy::too_many_arguments)]
@@ -66,6 +77,66 @@ pub fn build_shell_frame(
     budget: &RenderBudget,
     bar: &BarState,
     dock: &DockState,
+    atlas: &mut GlyphAtlas,
+    telemetry: &BarTelemetryContext,
+) -> AssembledShellFrame {
+    build_shell_frame_inner(
+        screen_w,
+        screen_h,
+        dpi_scale,
+        config,
+        palette,
+        budget,
+        bar,
+        dock,
+        None,
+        atlas,
+        telemetry,
+    )
+}
+
+/// Full Wave 3 pure-CPU frame builder uniting Bar, Dock, Top Dashboard, Command Launcher,
+/// and all 6 OSD styles into GPU uniforms, `WM_NCHITTEST` SDF hit regions, and instanced UI primitives.
+#[allow(clippy::too_many_arguments)]
+pub fn build_shell_frame_with_drawers(
+    screen_w: f32,
+    screen_h: f32,
+    dpi_scale: f32,
+    config: &HalcyonConfig,
+    palette: &HalcyonPalette,
+    budget: &RenderBudget,
+    bar: &BarState,
+    dock: &DockState,
+    drawers: ShellDrawersFrame<'_>,
+    atlas: &mut GlyphAtlas,
+    telemetry: &BarTelemetryContext,
+) -> AssembledShellFrame {
+    build_shell_frame_inner(
+        screen_w,
+        screen_h,
+        dpi_scale,
+        config,
+        palette,
+        budget,
+        bar,
+        dock,
+        Some(drawers),
+        atlas,
+        telemetry,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_shell_frame_inner(
+    screen_w: f32,
+    screen_h: f32,
+    dpi_scale: f32,
+    config: &HalcyonConfig,
+    palette: &HalcyonPalette,
+    budget: &RenderBudget,
+    bar: &BarState,
+    dock: &DockState,
+    mut drawers: Option<ShellDrawersFrame<'_>>,
     atlas: &mut GlyphAtlas,
     telemetry: &BarTelemetryContext,
 ) -> AssembledShellFrame {
@@ -91,9 +162,15 @@ pub fn build_shell_frame(
         }
     }
 
-    let mut hit_rects: Vec<HitRect> = Vec::with_capacity(8);
+    let mut hit_rects: Vec<HitRect> = Vec::with_capacity(12);
     bar.collect_liquid_rects(config.appearance.islands_mode, &mut hit_rects);
     dock.collect_liquid_rect(&config.dock, &mut hit_rects);
+    if let Some(d) = drawers.as_ref() {
+        d.dashboard.collect_liquid_rect(dpi_scale, &mut hit_rects);
+        d.launcher.collect_liquid_rect(dpi_scale, &mut hit_rects);
+        d.osd
+            .collect_liquid_rect(&config.osd, config.bar.edge, dpi_scale, &mut hit_rects);
+    }
 
     let mut gpu_rects = [LiquidRectUniform::default(); 16];
     let rect_count = hit_rects.len().min(16);
@@ -154,9 +231,36 @@ pub fn build_shell_frame(
         rects: hit_rects,
     };
 
-    let mut draw_list = UiDrawList::with_capacity(256);
+    let mut draw_list = UiDrawList::with_capacity(512);
     bar.emit_draw_primitives(&mut draw_list, atlas, palette, budget, telemetry, dpi_scale);
     dock.emit_draw_primitives(&mut draw_list, atlas, palette, budget, &config.dock, dpi_scale);
+    if let Some(d) = drawers.as_mut() {
+        d.dashboard.emit_draw_primitives(
+            &mut draw_list,
+            atlas,
+            palette,
+            budget,
+            &config.dashboard,
+            d.dashboard_data,
+            dpi_scale,
+        );
+        d.launcher.emit_draw_primitives(
+            &mut draw_list,
+            atlas,
+            palette,
+            budget,
+            &config.launcher,
+            dpi_scale,
+        );
+        d.osd.emit_draw_primitives(
+            &mut draw_list,
+            atlas,
+            palette,
+            budget,
+            &config.osd,
+            dpi_scale,
+        );
+    }
 
     AssembledShellFrame {
         liquid_uniforms,
