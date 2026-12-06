@@ -1280,8 +1280,10 @@ mod tests {
             WallpaperSwitcherLayout::SlantedCarousel3d,
             WallpaperSwitcherLayout::HexagonalHoneycomb,
         ] {
-            let mut wp_cfg = LauncherConfig::default();
-            wp_cfg.wallpaper_layout = layout;
+            let wp_cfg = LauncherConfig {
+                wallpaper_layout: layout,
+                ..LauncherConfig::default()
+            };
             launcher.open_mode(LauncherMode::Wallpapers, t0 + Duration::from_secs(1));
             for _ in 0..25 {
                 launcher.tick_and_layout(0.02, 1920.0, 1080.0, 1.0, &wp_cfg, 8.0, 8.0, &data);

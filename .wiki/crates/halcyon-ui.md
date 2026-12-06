@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-ui
 files: 15
-loc: 8395
+loc: 8398
 ---
 
 # `halcyon-ui` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 8395
 > DX12 WGSL Liquid Quartz shaders (circular smin, Dual-Kawase blur, Bad Apple mask), interruptible spring physics, and SDF WM_NCHITTEST evaluator
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-theme]]
 > **External Dependencies:** `ab_glyph`, `bytemuck`, `chrono`, `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 15 files, 8395 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 15 files, 8398 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -650,7 +650,7 @@ pub fn evaluate_scene_sdf(scene: &LiquidHitScene, px: f32, py: f32) -> f32
 pub fn smin_circular(a: f32, b: f32, k: f32) -> f32
 ```
 
-### `crates/halcyon-ui/src/launcher.rs` (1295 LOC)
+### `crates/halcyon-ui/src/launcher.rs` (1297 LOC)
 ```rust
 // L25
 pub enum LauncherMode {
@@ -844,7 +844,7 @@ pub struct LiquidFrameUniforms {
 }
 ```
 
-### `crates/halcyon-ui/src/osd.rs` (686 LOC)
+### `crates/halcyon-ui/src/osd.rs` (687 LOC)
 ```rust
 // L20
 pub enum OsdChannel {
@@ -878,21 +878,21 @@ pub struct OsdState {
 }
 // L63
 pub fn new() -> Self
-// L80
+// L81
 pub fn trigger( &mut self, channel: OsdChannel, value: f32, muted: bool, title: impl Into<String>, subtitle: impl Into<String>, config: &OsdConfig,
-// L107
+// L108
 pub fn is_rendered(&self) -> bool
-// L113
+// L114
 pub fn tick( &mut self, dt_secs: f32, now: Instant, screen_w: f32, screen_h: f32, dpi_scale: f32, config: &OsdConfig,
-// L199
+// L200
 pub fn handle_pointer_move(&mut self, px: f32, py: f32) -> bool
-// L214
+// L215
 pub fn handle_wheel(&self, px: f32, py: f32, delta_y: f32) -> Option<OsdAction>
-// L232
+// L233
 pub fn handle_left_click(&self, px: f32, py: f32) -> Option<OsdAction>
-// L248
+// L249
 pub fn collect_liquid_rect( &self, config: &OsdConfig, bar_edge: ScreenEdge, dpi_scale: f32, out: &mut Vec<HitRect>, )
-// L289
+// L290
 pub fn emit_draw_primitives( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, palette: &HalcyonPalette, budget: &RenderBudget, config: &OsdConfig, dpi_scale: f32,
 ```
 

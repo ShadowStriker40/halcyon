@@ -158,7 +158,7 @@ pub struct ConPtyTerminalSession {
   cols: u16,
   rows: u16,
   write_pipe_raw: usize,
-  hpc_raw: isize,
+  hpc_raw: usize,
   process_handle_raw: usize,
   reader_handle: Option<JoinHandle<()>>,
 }

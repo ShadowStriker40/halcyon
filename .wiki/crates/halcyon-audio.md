@@ -11,7 +11,7 @@ loc: 506
 
 > Logarithmic FFT Cava-grade audio spectrum analyzer, BeatTracker, CoreAudio mixer contracts, and UI soundscape engine
 > **Internal Dependencies:** None (leaf crate)
-> **External Dependencies:** `rustfft`, `serde`, `thiserror`, `tracing`
+> **External Dependencies:** `rustfft`, `serde`, `tracing`
 > **Size:** 2 files, 506 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory

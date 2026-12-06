@@ -77,6 +77,7 @@ impl OsdState {
     }
 
     /// Triggers or refreshes the OSD with new channel values and resets the auto-hide timer.
+    #[allow(clippy::too_many_arguments)]
     pub fn trigger(
         &mut self,
         channel: OsdChannel,

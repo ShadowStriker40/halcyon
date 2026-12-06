@@ -248,7 +248,7 @@ pub fn apply_desktop_wallpaper(image_path: &Path) -> bool {
         use windows_sys::Win32::UI::WindowsAndMessaging::{
             SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER,
         };
-        let wide: Vec<u16> = image_path
+        let mut wide: Vec<u16> = image_path
             .to_string_lossy()
             .encode_utf16()
             .chain(std::iter::once(0))
@@ -258,7 +258,7 @@ pub fn apply_desktop_wallpaper(image_path: &Path) -> bool {
             SystemParametersInfoW(
                 SPI_SETDESKWALLPAPER,
                 0,
-                wide.as_ptr() as *mut _,
+                wide.as_mut_ptr().cast(),
                 SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
             ) != 0
         }

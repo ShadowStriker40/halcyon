@@ -14,5 +14,4 @@ workspace = true
 [dependencies]
 rustfft.workspace = true
 serde.workspace = true
-thiserror.workspace = true
 tracing.workspace = true

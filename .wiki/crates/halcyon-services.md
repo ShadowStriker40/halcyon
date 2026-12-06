@@ -11,7 +11,7 @@ loc: 1790
 
 > Typed async service models for Weather, synced LRC Lyrics, Notifications, Media, AI Assistant tool-calls, Quick Share, and Hardware Telemetry
 > **Internal Dependencies:** None (leaf crate)
-> **External Dependencies:** `chrono`, `reqwest`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tokio`, `tracing`
+> **External Dependencies:** `chrono`, `reqwest`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`
 > **Size:** 8 files, 1790 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory

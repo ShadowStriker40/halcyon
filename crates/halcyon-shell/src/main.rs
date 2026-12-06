@@ -731,10 +731,8 @@ async fn main() -> Result<()> {
                         launcher_state.push_char(ch);
                         frame_pacer.mark_dirty();
                     } else if let Some(act) = dashboard_state.handle_text_char(ch) {
-                        if matches!(act, DashboardAction::NoteTypeChar(c) if {
+                        if let DashboardAction::NoteTypeChar(c) = act {
                             notes_store.push_char(c);
-                            true
-                        }) {
                             frame_pacer.mark_dirty();
                         }
                     } else if dashboard_state.wants_keyboard() {
