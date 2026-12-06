@@ -971,9 +971,9 @@ async fn main() -> Result<()> {
                             _ => {}
                         }
                         frame_pacer.mark_dirty();
-                    } else if launcher_state.handle_wheel(x, y, delta_y) {
-                        frame_pacer.mark_dirty();
-                    } else if dashboard_state.handle_wheel(x, y, delta_y, &cfg.dashboard) {
+                    } else if launcher_state.handle_wheel(x, y, delta_y)
+                        || dashboard_state.handle_wheel(x, y, delta_y, &cfg.dashboard)
+                    {
                         frame_pacer.mark_dirty();
                     } else if let Some(BarAction::SwitchWorkspace(ws)) =
                         bar_state.handle_wheel(x, y, delta_y, &bar_ctx)
