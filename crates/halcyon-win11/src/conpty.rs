@@ -223,7 +223,7 @@ pub struct ConPtyTerminalSession {
     #[cfg(windows)]
     write_pipe_raw: usize,
     #[cfg(windows)]
-    hpc_raw: usize,
+    hpc_raw: isize,
     #[cfg(windows)]
     process_handle_raw: usize,
     #[cfg(windows)]
@@ -316,7 +316,7 @@ impl ConPtyTerminalSession {
         self.rows = rows;
         #[cfg(windows)]
         {
-            use windows_sys::Win32::System::Console::{ResizePseudoConsole, COORD, HPCON};
+            use windows_sys::Win32::System::Console::{ResizePseudoConsole, COORD};
             if self.hpc_raw != 0 {
                 let coord = COORD {
                     X: cols as i16,
@@ -324,7 +324,7 @@ impl ConPtyTerminalSession {
                 };
                 // SAFETY: Resizes valid `HPCON` pseudo-console handle to clamped character grid dimensions.
                 unsafe {
-                    let _ = ResizePseudoConsole(self.hpc_raw as HPCON, coord);
+                    let _ = ResizePseudoConsole(self.hpc_raw, coord);
                 }
             }
         }
@@ -353,7 +353,7 @@ impl Drop for ConPtyTerminalSession {
         #[cfg(windows)]
         {
             use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-            use windows_sys::Win32::System::Console::{ClosePseudoConsole, HPCON};
+            use windows_sys::Win32::System::Console::ClosePseudoConsole;
             use windows_sys::Win32::System::Threading::TerminateProcess;
 
             // SAFETY: Cleanly closes ConPTY, terminates child process, and closes owned Win32 handles.
@@ -363,7 +363,7 @@ impl Drop for ConPtyTerminalSession {
                     self.write_pipe_raw = 0;
                 }
                 if self.hpc_raw != 0 {
-                    ClosePseudoConsole(self.hpc_raw as HPCON);
+                    ClosePseudoConsole(self.hpc_raw);
                     self.hpc_raw = 0;
                 }
                 if self.process_handle_raw != 0 {
@@ -429,7 +429,7 @@ fn spawn_windows_conpty(
         X: cols as i16,
         Y: rows as i16,
     };
-    let mut hpc: HPCON = null_mut();
+    let mut hpc: HPCON = 0;
 
     // SAFETY: Creates Windows Pseudo Console attached to the child ends of our pipes.
     let hr = unsafe { CreatePseudoConsole(size, pty_in_read, pty_out_write, 0, &mut hpc) };
@@ -439,7 +439,7 @@ fn spawn_windows_conpty(
         CloseHandle(pty_in_read);
         CloseHandle(pty_out_write);
     }
-    if hr != 0 || hpc.is_null() {
+    if hr != 0 || hpc == 0 {
         // SAFETY: Closes parent pipe handles on failure.
         unsafe {
             CloseHandle(pty_in_write);
@@ -574,7 +574,7 @@ fn spawn_windows_conpty(
         cols,
         rows,
         write_pipe_raw: pty_in_write as usize,
-        hpc_raw: hpc as usize,
+        hpc_raw: hpc,
         process_handle_raw,
         reader_handle,
     })

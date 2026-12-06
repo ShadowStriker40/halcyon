@@ -207,10 +207,11 @@ pub(crate) fn process_wm_input(
         return None;
     }
 
-    // SAFETY: Validated `RIM_TYPEHID` and buffer length >= `size_of::<RAWINPUT>()`.
-    let raw = unsafe { &*(buffer.as_ptr().cast::<RAWINPUT>()) };
-    let hid_count = raw.data.hid.dwCount as usize;
-    let hid_size = raw.data.hid.dwSizeHid as usize;
+    // SAFETY: Validated `RIM_TYPEHID` and buffer length >= `size_of::<RAWINPUT>()`, so `.hid` union field is active.
+    let (hid_count, hid_size) = unsafe {
+        let raw = &*(buffer.as_ptr().cast::<RAWINPUT>());
+        (raw.data.hid.dwCount as usize, raw.data.hid.dwSizeHid as usize)
+    };
     if hid_count == 0 || hid_size < 6 {
         return None;
     }

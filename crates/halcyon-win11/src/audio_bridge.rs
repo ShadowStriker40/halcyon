@@ -369,7 +369,7 @@ fn run_windows_wasapi_worker(
     let mut analyzer = SpectrumAnalyzer::new(2048, 48_000.0, bar_count, sensitivity, gravity);
     let mut loopback: Option<LoopbackStream> = None;
     let mut pcm_ring: Vec<f32> = Vec::with_capacity(4096);
-    let mut active_wav_pin: Vec<u8> = Vec::new();
+    let mut active_wav_pin: Option<Vec<u8>> = None;
     let mut poll_ticks: u32 = 0;
 
     while running.load(Ordering::SeqCst) {
@@ -428,11 +428,11 @@ fn run_windows_wasapi_worker(
                     analyzer.reconfigure(bars, s, g);
                 }
                 AudioCommand::PlayWav(bytes) => {
-                    active_wav_pin = bytes;
+                    let pinned = active_wav_pin.insert(bytes);
                     // SAFETY: `active_wav_pin` remains alive & unmoved on this thread until the next clip or exit.
                     unsafe {
                         PlaySoundW(
-                            active_wav_pin.as_ptr().cast::<u16>(),
+                            pinned.as_ptr().cast::<u16>(),
                             null_mut(),
                             SND_MEMORY | SND_ASYNC | SND_NODEFAULT,
                         );

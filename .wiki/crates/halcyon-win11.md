@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
 files: 19
-loc: 5486
+loc: 5488
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 5486
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-ui]]
 > **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows`, `windows-sys`
-> **Size:** 19 files, 5486 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 19 files, 5488 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -78,7 +78,7 @@ pub fn reconfigure_spectrum(&self, bars: usize, sensitivity: f32, gravity: f32)
 pub fn play_wav_async(&self, wav_bytes: Vec<u8>)
 ```
 
-### `crates/halcyon-win11/src/clipboard.rs` (235 LOC)
+### `crates/halcyon-win11/src/clipboard.rs` (236 LOC)
 ```rust
 // L8
 pub struct ClipboardEntry {
@@ -158,7 +158,7 @@ pub struct ConPtyTerminalSession {
   cols: u16,
   rows: u16,
   write_pipe_raw: usize,
-  hpc_raw: usize,
+  hpc_raw: isize,
   process_handle_raw: usize,
   reader_handle: Option<JoinHandle<()>>,
 }
@@ -624,7 +624,7 @@ pub fn emergency_restore_windows_shell(journal: &RestoreJournal) -> Result<(), W
 pub fn launch_file_explorer_window() -> Result<(), Win11Error>
 ```
 
-### `crates/halcyon-win11/src/touchpad.rs` (341 LOC)
+### `crates/halcyon-win11/src/touchpad.rs` (342 LOC)
 ```rust
 // L9
 pub enum TouchpadGesture {
@@ -671,7 +671,7 @@ pub fn push_frame( &mut self, frame: TouchpadContactFrame, now: Instant, ) -> Op
 pub(crate) fn register_touchpad_raw_input(hwnd: windows_sys::Win32::Foundation::HWND) -> bool
 // L166
 pub(crate) fn process_wm_input( lparam: windows_sys::Win32::Foundation::LPARAM, recognizer: &mut TouchpadGestureRecognizer, ) -> Option<TouchpadGesture>
-// L230
+// L231
 pub fn parse_ptp_hid_report_heuristic(report: &[u8]) -> Option<TouchpadContactFrame>
 ```
 
