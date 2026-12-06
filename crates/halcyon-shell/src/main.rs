@@ -716,7 +716,6 @@ async fn main() -> Result<()> {
     let user_name = std::env::var("USERNAME").unwrap_or_else(|_| "Halcyon".to_string());
     let mut last_tick = Instant::now();
     let mut last_slow_poll = Instant::now() - Duration::from_secs(2);
-    let mut cached_detailed_windows: Vec<WindowDetailedInfo> = Vec::new();
     let mut cached_dock_windows: Vec<DockWindowSnapshot> = Vec::new();
     let mut cached_overview_windows: Vec<OverviewWindowItem> = Vec::new();
     let mut prev_audio_snap = audio_bridge.snapshot();
@@ -956,7 +955,7 @@ async fn main() -> Result<()> {
             governor.set_workload(live_workload);
 
             let kb = query_keyboard_lock_status();
-            cached_detailed_windows =
+            let cached_detailed_windows =
                 enumerate_detailed_windows(overlay.hwnd_id(), &halcyon_cloaked_hwnds);
             let live_ids: BTreeSet<usize> =
                 cached_detailed_windows.iter().map(|w| w.hwnd_id).collect();
