@@ -12,13 +12,15 @@ var<uniform> screen: UiScreenUniforms;
 var atlas_tex: texture_2d<f32>;
 @group(0) @binding(2)
 var atlas_sampler: sampler;
+@group(0) @binding(3)
+var sprite_tex: texture_2d<f32>;
 
 struct InstanceIn {
     @location(0) rect_xywh: vec4<f32>,
     @location(1) uv_xywh: vec4<f32>,
     @location(2) fill_color: vec4<f32>,
     @location(3) border_color: vec4<f32>,
-    // x = corner_radius_px, y = border_width_px, z = mode (0=rect, 1=ring, 2=atlas), w = shadow_blur_px
+    // x = corner_radius_px, y = border_width_px, z = mode (0=rect, 1=ring, 2=glyph_atlas, 3=rgba_sprite), w = shadow_blur_px
     @location(4) params: vec4<f32>,
 };
 
@@ -73,6 +75,17 @@ fn sd_rounded_rect(p: vec2<f32>, half_size: vec2<f32>, radius: f32) -> f32 {
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let mode = in.params.z;
+
+    // Mode 3: Full-color RGBA8 native app icon or game sprite quad from SpriteAtlas.
+    if mode > 2.5 {
+        let texel = textureSampleLevel(sprite_tex, atlas_sampler, in.uv, 0.0);
+        let alpha = texel.a * in.fill_color.a;
+        if alpha <= 0.002 {
+            discard;
+        }
+        let rgb = texel.rgb * in.fill_color.rgb;
+        return vec4<f32>(rgb * alpha, alpha);
+    }
 
     // Mode 2: R8Unorm glyph or uniform-stroke vector icon quad from GlyphAtlas.
     if mode > 1.5 {

@@ -22,6 +22,10 @@ pub struct SavedMonitorWorkArea {
     pub original_work_area: PixelRect,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 /// Persistent snapshot of pre-Halcyon Windows 11 shell state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RestoreJournalState {
@@ -41,6 +45,12 @@ pub struct RestoreJournalState {
     pub modified_winlogon_shell: bool,
     /// Saved pre-Halcyon monitor workareas.
     pub saved_workareas: Vec<SavedMonitorWorkArea>,
+    /// HWNDs cloaked on inactive virtual workspaces (guaranteed uncloaked on restore/crash).
+    #[serde(default)]
+    pub cloaked_workspace_hwnds: Vec<usize>,
+    /// Whether Windows desktop icons (`SysListView32`) were visible prior to Halcyon toggling them.
+    #[serde(default = "default_true")]
+    pub desktop_icons_were_visible: bool,
 }
 
 impl Default for RestoreJournalState {
@@ -54,6 +64,8 @@ impl Default for RestoreJournalState {
             original_winlogon_shell: None,
             modified_winlogon_shell: false,
             saved_workareas: Vec::new(),
+            cloaked_workspace_hwnds: Vec::new(),
+            desktop_icons_were_visible: true,
         }
     }
 }
@@ -123,6 +135,17 @@ impl RestoreJournal {
         Ok(self.load()?.is_some_and(|s| s.active_session))
     }
 
+    /// Persists the current set of HWNDs cloaked on inactive virtual workspaces so crash recovery
+    /// or `Ctrl+Shift+Alt+R` Panic Restore always makes 100% of user windows visible again.
+    pub fn update_cloaked_workspace_hwnds(&self, hwnds: &[usize]) -> Result<(), Win11Error> {
+        let mut state = self.load()?.unwrap_or_default();
+        if state.cloaked_workspace_hwnds == hwnds {
+            return Ok(());
+        }
+        state.cloaked_workspace_hwnds = hwnds.to_vec();
+        self.record(&state)
+    }
+
     /// Marks the session cleanly restored and inactive.
     pub fn mark_restored(&self) -> Result<(), Win11Error> {
         let mut state = self.load()?.unwrap_or_default();
@@ -132,6 +155,7 @@ impl RestoreJournal {
         state.active_session = false;
         state.modified_winlogon_shell = false;
         state.secondary_taskbars_cloaked = 0;
+        state.cloaked_workspace_hwnds.clear();
         self.record(&state)
     }
 }

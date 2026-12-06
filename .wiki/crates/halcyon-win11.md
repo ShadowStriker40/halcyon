@@ -3,8 +3,8 @@ title: "halcyon-win11 API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
-files: 19
-loc: 5488
+files: 24
+loc: 7410
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 5488
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-ui]]
 > **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows`, `windows-sys`
-> **Size:** 19 files, 5488 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 24 files, 7410 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -176,6 +176,36 @@ pub fn resize(&mut self, cols: u16, rows: u16)
 pub fn snapshot(&self, max_rows: usize) -> TerminalGridSnapshot
 ```
 
+### `crates/halcyon-win11/src/dwm_thumbnails.rs` (204 LOC)
+```rust
+// L9
+pub struct DwmThumbnailSlot {
+  pub source_hwnd: usize,
+  pub dest_rect: PixelRect,
+  pub opacity: u8,
+}
+// L17
+pub struct DwmThumbnailManager {
+  dest_hwnd: usize,
+  registered: BTreeMap<usize, isize>,
+}
+// L26
+pub const fn new(dest_hwnd: usize) -> Self {
+  Self {
+  dest_hwnd,
+  registered: BTreeMap::new(),
+  }
+}
+// L35
+pub fn active_count(&self) -> usize
+// L41
+pub fn sync_slots(&mut self, active: bool, slots: &[DwmThumbnailSlot])
+// L77
+pub fn clear_all(&mut self)
+// L94
+pub fn fit_thumbnail_rect(dest: PixelRect, src_w: i32, src_h: i32) -> PixelRect
+```
+
 ### `crates/halcyon-win11/src/error.rs` (33 LOC)
 ```rust
 // L8
@@ -191,9 +221,40 @@ pub enum Win11Error {
 }
 ```
 
-### `crates/halcyon-win11/src/input_hooks.rs` (416 LOC)
+### `crates/halcyon-win11/src/icon_cache.rs` (288 LOC)
+```rust
+// L12
+pub struct ExtractedRgbaIcon {
+  pub width: u32,
+  pub height: u32,
+  pub rgba: Vec<u8>,
+}
+// L20
+pub struct Win32IconExtractor {
+  cache: HashMap<String, Option<ExtractedRgbaIcon>>,
+}
+// L27
+pub fn new() -> Self
+// L34
+pub fn extract_for_path(&mut self, path: &Path) -> Option<&ExtractedRgbaIcon>
+// L44
+pub fn extract_for_hwnd(&mut self, hwnd_id: usize) -> Option<&ExtractedRgbaIcon>
+// L58
+pub fn cached_count(&self) -> usize
+// L66
+pub fn bgra_to_rgba_with_legacy_alpha_fix(bgra: &[u8]) -> Vec<u8>
+```
+
+### `crates/halcyon-win11/src/input_hooks.rs` (475 LOC)
 ```rust
 // L16
+pub enum WmHotkeyDirection {
+  Left,
+  Right,
+  Up,
+  Down,
+}
+// L25
 pub enum GlobalHotkeyAction {
   ToggleLauncher,
   OpenSearch,
@@ -205,11 +266,14 @@ pub enum GlobalHotkeyAction {
   ToggleUtilities,
   ToggleOverview,
   SwitchWorkspace(u8),
+  MoveWindowToWorkspace(u8),
+  ToggleFocusedFloat,
+  FocusWindowDirection(WmHotkeyDirection),
   VolumeChanged,
   MediaKeyPressed,
   CapsLockToggled,
 }
-// L34
+// L46
 pub struct KeyChord {
   pub win: bool,
   pub ctrl: bool,
@@ -217,9 +281,9 @@ pub struct KeyChord {
   pub alt: bool,
   pub vk: u16,
 }
-// L45
+// L57
 pub fn parse(spec: &str) -> Option<Self>
-// L84
+// L112
 pub const fn matches(self, vk: u16, win: bool, ctrl: bool, shift: bool, alt: bool) -> bool {
   self.vk == vk
   && self.win == win
@@ -227,15 +291,15 @@ pub const fn matches(self, vk: u16, win: bool, ctrl: bool, shift: bool, alt: boo
   && self.shift == shift
   && self.alt == alt
 }
-// L152
+// L211
 pub struct GlobalInputHook {
   queue: Arc<Mutex<VecDeque<GlobalHotkeyAction>>>,
   thread_id: Arc<AtomicU32>,
   handle: Option<JoinHandle<()>>,
 }
-// L161
+// L220
 pub fn spawn(shortcuts: &ShortcutsConfig) -> Self
-// L189
+// L248
 pub fn drain_actions(&self) -> Vec<GlobalHotkeyAction>
 ```
 
@@ -280,7 +344,7 @@ pub fn tick(&mut self, now: Instant) -> bool
 pub fn remaining(&self, now: Instant) -> Option<Duration>
 ```
 
-### `crates/halcyon-win11/src/lib.rs` (189 LOC)
+### `crates/halcyon-win11/src/lib.rs` (208 LOC)
 ```rust
 // L7
 pub mod app_indexer;
@@ -291,36 +355,46 @@ pub mod clipboard;
 // L10
 pub mod conpty;
 // L11
-pub mod error;
+pub mod dwm_thumbnails;
 // L12
-pub mod input_hooks;
+pub mod error;
 // L13
-pub mod keepawake;
+pub mod icon_cache;
 // L14
-pub mod live_desktop;
+pub mod input_hooks;
 // L15
-pub mod media_gsmtc;
+pub mod keepawake;
 // L16
-pub mod osd_suppress;
+pub mod live_desktop;
 // L17
-pub mod overlay_window;
+pub mod media_gsmtc;
 // L18
-pub mod panic_hotkey;
+pub mod notifications_winrt;
 // L19
-pub mod power_game;
+pub mod osd_suppress;
 // L20
-pub mod priority_boot;
+pub mod overlay_window;
 // L21
-pub mod restore_journal;
+pub mod panic_hotkey;
 // L22
-pub mod shell_cloak;
+pub mod power_game;
 // L23
-pub mod touchpad;
+pub mod priority_boot;
 // L24
+pub mod restore_journal;
+// L25
+pub mod shell_cloak;
+// L26
+pub mod system_toggles;
+// L27
+pub mod touchpad;
+// L28
+pub mod wm_hooks;
+// L29
 pub mod workarea;
 ```
 
-### `crates/halcyon-win11/src/live_desktop.rs` (486 LOC)
+### `crates/halcyon-win11/src/live_desktop.rs` (494 LOC)
 ```rust
 // L12
 pub struct RunningWindowEntry {
@@ -415,6 +489,43 @@ pub fn spawn() -> Self
 pub fn snapshot(&self) -> Option<MediaSessionSnapshot>
 // L59
 pub fn send_command(&self, cmd: MediaTransportCommand)
+```
+
+### `crates/halcyon-win11/src/notifications_winrt.rs` (328 LOC)
+```rust
+// L19
+pub enum NotificationAccessState {
+  Unknown,
+  Allowed,
+  Denied,
+  Unsupported,
+}
+// L33
+pub struct WinRtNotificationBridge {
+  os_items: Arc<RwLock<Vec<ShellNotification>>>,
+  local_items: Arc<RwLock<Vec<ShellNotification>>>,
+  access: Arc<RwLock<NotificationAccessState>>,
+  commands: Arc<Mutex<VecDeque<NotificationCmd>>>,
+  next_local_id: AtomicU32,
+  running: Arc<AtomicBool>,
+  handle: Option<JoinHandle<()>>,
+}
+// L46
+pub fn spawn() -> Self
+// L75
+pub fn access_state(&self) -> NotificationAccessState
+// L84
+pub fn notifications(&self) -> Vec<ShellNotification>
+// L98
+pub fn unread_count(&self) -> u32
+// L105
+pub fn push_local( &self, app_name: impl Into<String>, title: impl Into<String>, body: impl Into<String>, urgent: bool, ) -> ShellNotification
+// L130
+pub fn dismiss(&self, id: u32)
+// L147
+pub fn clear_all(&self)
+// L160
+pub fn request_access(&self)
 ```
 
 ### `crates/halcyon-win11/src/osd_suppress.rs` (354 LOC)
@@ -569,14 +680,14 @@ pub fn register_boot_task(shell_exe: &Path, args: &str) -> Result<(), Win11Error
 pub fn unregister_boot_task() -> Result<(), Win11Error>
 ```
 
-### `crates/halcyon-win11/src/restore_journal.rs` (138 LOC)
+### `crates/halcyon-win11/src/restore_journal.rs` (162 LOC)
 ```rust
 // L20
 pub struct SavedMonitorWorkArea {
   pub device_name: String,
   pub original_work_area: PixelRect,
 }
-// L27
+// L31
 pub struct RestoreJournalState {
   pub active_session: bool,
   pub takeover_mode: ShellTakeoverMode,
@@ -586,26 +697,30 @@ pub struct RestoreJournalState {
   pub original_winlogon_shell: Option<String>,
   pub modified_winlogon_shell: bool,
   pub saved_workareas: Vec<SavedMonitorWorkArea>,
+  pub cloaked_workspace_hwnds: Vec<usize>,
+  pub desktop_icons_were_visible: bool,
 }
-// L63
+// L75
 pub struct RestoreJournal {
   path: PathBuf,
 }
-// L70
+// L82
 pub fn new(path: PathBuf) -> Self
-// L76
+// L88
 pub fn path(&self) -> &Path
-// L81
+// L93
 pub fn load(&self) -> Result<Option<RestoreJournalState>, Win11Error>
-// L94
+// L106
 pub fn record(&self, state: &RestoreJournalState) -> Result<(), Win11Error>
-// L122
+// L134
 pub fn needs_crash_recovery(&self) -> Result<bool, Win11Error>
-// L127
+// L140
+pub fn update_cloaked_workspace_hwnds(&self, hwnds: &[usize]) -> Result<(), Win11Error>
+// L150
 pub fn mark_restored(&self) -> Result<(), Win11Error>
 ```
 
-### `crates/halcyon-win11/src/shell_cloak.rs` (339 LOC)
+### `crates/halcyon-win11/src/shell_cloak.rs` (349 LOC)
 ```rust
 // L14
 pub struct ShellTakeoverReport {
@@ -620,8 +735,44 @@ pub fn validate_pure_shell_binary(exe_path: &Path) -> Result<(), Win11Error>
 pub fn engage_takeover( mode: ShellTakeoverMode, shell_exe_path: &Path, journal: &RestoreJournal, ) -> Result<ShellTakeoverReport, Win11Error>
 // L80
 pub fn emergency_restore_windows_shell(journal: &RestoreJournal) -> Result<(), Win11Error>
-// L102
+// L112
 pub fn launch_file_explorer_window() -> Result<(), Win11Error>
+```
+
+### `crates/halcyon-win11/src/system_toggles.rs` (246 LOC)
+```rust
+// L13
+pub fn is_desktop_icons_visible() -> bool
+// L31
+pub fn set_desktop_icons_visible(visible: bool) -> bool
+// L53
+pub fn open_windows_quick_setting_uri(slug: &str) -> bool
+// L108
+pub struct ScreenRecorderController {
+  child: Option<Child>,
+  started_at: Option<Instant>,
+  active_output: Option<PathBuf>,
+  last_saved_path: Option<PathBuf>,
+  fps: u32,
+}
+// L125
+pub fn new(fps: u32) -> Self
+// L136
+pub fn set_fps(&mut self, fps: u32)
+// L142
+pub const fn fps(&self) -> u32 {
+  self.fps
+}
+// L148
+pub fn is_recording(&mut self) -> bool
+// L164
+pub fn elapsed_secs(&self) -> u32
+// L172
+pub fn last_saved_path(&self) -> Option<&Path>
+// L178
+pub fn toggle_recording(&mut self, recordings_dir: &Path) -> bool
+// L222
+pub fn stop_recording(&mut self)
 ```
 
 ### `crates/halcyon-win11/src/touchpad.rs` (342 LOC)
@@ -673,6 +824,71 @@ pub(crate) fn register_touchpad_raw_input(hwnd: windows_sys::Win32::Foundation::
 pub(crate) fn process_wm_input( lparam: windows_sys::Win32::Foundation::LPARAM, recognizer: &mut TouchpadGestureRecognizer, ) -> Option<TouchpadGesture>
 // L231
 pub fn parse_ptp_hid_report_heuristic(report: &[u8]) -> Option<TouchpadContactFrame>
+```
+
+### `crates/halcyon-win11/src/wm_hooks.rs` (736 LOC)
+```rust
+// L17
+pub enum WmOsEvent {
+  WindowShown { hwnd_id: usize },
+  WindowDestroyed { hwnd_id: usize },
+  WindowForeground { hwnd_id: usize },
+  WindowMinimized { hwnd_id: usize, minimized: bool },
+  MoveSizeStart { hwnd_id: usize, ctrl_held: bool },
+  MoveSizeEnd {
+  hwnd_id: usize,
+  final_rect: PixelRect,
+  ctrl_held: bool,
+  },
+}
+// L32
+pub struct WindowDetailedInfo {
+  pub hwnd_id: usize,
+  pub pid: u32,
+  pub title: String,
+  pub class_name: String,
+  pub process_name: String,
+  pub exe_path: Option<PathBuf>,
+  pub rect: PixelRect,
+  pub is_focused: bool,
+  pub is_minimized: bool,
+  pub is_maximized: bool,
+  pub is_resizable: bool,
+  pub is_dialog_or_popup: bool,
+}
+// L49
+pub enum WindowControlOp {
+  Focus,
+  Minimize,
+  MaximizeRestore,
+  Close,
+}
+// L58
+pub const fn rgb_to_colorref(r: u8, g: u8, b: u8) -> u32 {
+  (r as u32) | ((g as u32) << 8) | ((b as u32) << 16)
+}
+// L73
+pub struct WmEventBridge {
+  queue: Arc<Mutex<VecDeque<WmOsEvent>>>,
+  thread_id: Arc<AtomicU32>,
+  handle: Option<JoinHandle<()>>,
+}
+// L82
+pub fn spawn() -> Self
+// L106
+pub fn drain_events(&self) -> Vec<WmOsEvent>
+// L291
+pub fn enumerate_detailed_windows( ignore_hwnd: usize, halcyon_cloaked_hwnds: &BTreeSet<usize>, ) -> Vec<WindowDetailedInfo>
+// L346
+pub fn inspect_manageable_window( hwnd_id: usize, ignore_hwnd: usize, allow_halcyon_cloaked: bool, ) -> Option<WindowDetailedInfo>
+// L516
+pub fn apply_window_geometries_batch(updates: &[(usize, PixelRect)]) -> usize
+// L597
+pub fn set_window_workspace_cloaked(hwnd_id: usize, cloaked: bool) -> bool
+// L634
+pub fn sync_window_dwm_chrome(hwnd_id: usize, border_colorref: Option<u32>, round_corners: bool)
+// L681
+pub fn perform_window_control(hwnd_id: usize, op: WindowControlOp) -> bool
 ```
 
 ### `crates/halcyon-win11/src/workarea.rs` (195 LOC)

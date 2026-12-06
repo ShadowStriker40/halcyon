@@ -362,7 +362,6 @@ impl SystemTelemetryPoller {
     fn sample_cpu_percent(&mut self) -> f32 {
         #[cfg(windows)]
         {
-            use std::mem::zeroed;
             use windows_sys::Win32::Foundation::FILETIME;
             use windows_sys::Win32::System::Threading::GetSystemTimes;
 
@@ -370,9 +369,18 @@ impl SystemTelemetryPoller {
                 (u64::from(ft.dwHighDateTime) << 32) | u64::from(ft.dwLowDateTime)
             };
 
-            let mut idle: FILETIME = unsafe { zeroed() };
-            let mut kernel: FILETIME = unsafe { zeroed() };
-            let mut user: FILETIME = unsafe { zeroed() };
+            let mut idle = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
+            let mut kernel = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
+            let mut user = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
             // SAFETY: Populates valid stack `FILETIME` structs via `GetSystemTimes`.
             let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) };
             if ok == 0 {

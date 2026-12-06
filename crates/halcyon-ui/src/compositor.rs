@@ -8,7 +8,7 @@
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use halcyon_config::{HalcyonConfig, ScreenEdge};
+use halcyon_config::{HalcyonConfig, ScreenEdge, WindowLayoutMode};
 use halcyon_gpu::RenderBudget;
 use halcyon_theme::HalcyonPalette;
 
@@ -19,7 +19,11 @@ use crate::glyph_atlas::{GlyphAtlas, ATLAS_DIM};
 use crate::hit_test::{HitRect, LiquidHitScene};
 use crate::launcher::LauncherState;
 use crate::osd::OsdState;
+use crate::overview::{OverviewState, OverviewWindowItem};
 use crate::primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
+use crate::sidebar::{SidebarDataContext, SidebarState};
+use crate::sprite_atlas::{SpriteAtlas, SPRITE_ATLAS_DIM};
+use crate::utilities::{UtilitiesDataContext, UtilitiesState};
 use crate::{
     LiquidFrameUniforms, LiquidRectUniform, KAWASE_BLUR_WGSL, LIQUID_FRAME_WGSL,
     UI_PRIMITIVES_WGSL,
@@ -57,12 +61,26 @@ pub struct AssembledShellFrame {
     pub draw_list: UiDrawList,
 }
 
-/// Optional Wave 3 morphing drawer & OSD surfaces layered over the Bar and Dock.
+/// Wave 4 surfaces (Right Sidebar + Toasts, Utilities Drawer, `Win+Tab` Overview, and RGBA `SpriteAtlas`).
+pub struct Wave4OverlaysFrame<'a> {
+    pub sprites: &'a SpriteAtlas,
+    pub sidebar: &'a mut SidebarState,
+    pub sidebar_data: &'a SidebarDataContext<'a>,
+    pub utilities: &'a mut UtilitiesState,
+    pub utilities_data: &'a UtilitiesDataContext<'a>,
+    pub overview: &'a OverviewState,
+    pub overview_windows: &'a [OverviewWindowItem],
+    pub active_workspace: u8,
+    pub active_layout: WindowLayoutMode,
+}
+
+/// Optional Wave 3 & Wave 4 morphing drawer & OSD surfaces layered over the Bar and Dock.
 pub struct ShellDrawersFrame<'a> {
     pub launcher: &'a LauncherState,
     pub dashboard: &'a mut DashboardState,
     pub dashboard_data: &'a DashboardDataContext<'a>,
     pub osd: &'a OsdState,
+    pub wave4: Option<Wave4OverlaysFrame<'a>>,
 }
 
 /// Pure-CPU deterministic builder uniting Config, Palette, RenderBudget, Bar, and Dock into
@@ -168,6 +186,11 @@ fn build_shell_frame_inner(
     if let Some(d) = drawers.as_ref() {
         d.dashboard.collect_liquid_rect(dpi_scale, &mut hit_rects);
         d.launcher.collect_liquid_rect(dpi_scale, &mut hit_rects);
+        if let Some(w4) = d.wave4.as_ref() {
+            w4.overview.collect_liquid_rect(dpi_scale, &mut hit_rects);
+            w4.sidebar.collect_liquid_rect(dpi_scale, &mut hit_rects);
+            w4.utilities.collect_liquid_rect(dpi_scale, &mut hit_rects);
+        }
         d.osd
             .collect_liquid_rect(&config.osd, config.bar.edge, dpi_scale, &mut hit_rects);
     }
@@ -231,10 +254,23 @@ fn build_shell_frame_inner(
         rects: hit_rects,
     };
 
-    let mut draw_list = UiDrawList::with_capacity(512);
+    let mut draw_list = UiDrawList::with_capacity(768);
     bar.emit_draw_primitives(&mut draw_list, atlas, palette, budget, telemetry, dpi_scale);
-    dock.emit_draw_primitives(&mut draw_list, atlas, palette, budget, &config.dock, dpi_scale);
+    let sprites_opt = drawers
+        .as_ref()
+        .and_then(|d| d.wave4.as_ref())
+        .map(|w4| w4.sprites);
+    dock.emit_draw_primitives_with_sprites(
+        &mut draw_list,
+        atlas,
+        sprites_opt,
+        palette,
+        budget,
+        &config.dock,
+        dpi_scale,
+    );
     if let Some(d) = drawers.as_mut() {
+        let launcher_sprites = d.wave4.as_ref().map(|w4| w4.sprites);
         d.dashboard.emit_draw_primitives(
             &mut draw_list,
             atlas,
@@ -244,14 +280,49 @@ fn build_shell_frame_inner(
             d.dashboard_data,
             dpi_scale,
         );
-        d.launcher.emit_draw_primitives(
+        d.launcher.emit_draw_primitives_with_sprites(
             &mut draw_list,
             atlas,
+            launcher_sprites,
             palette,
             budget,
             &config.launcher,
             dpi_scale,
         );
+        if let Some(w4) = d.wave4.as_mut() {
+            w4.overview.emit_draw_primitives(
+                &mut draw_list,
+                atlas,
+                w4.sprites,
+                palette,
+                budget,
+                &config.overview,
+                w4.active_workspace,
+                w4.active_layout,
+                w4.overview_windows,
+                dpi_scale,
+            );
+            w4.sidebar.emit_draw_primitives(
+                &mut draw_list,
+                atlas,
+                w4.sprites,
+                palette,
+                budget,
+                &config.sidebar,
+                &config.notifications,
+                w4.sidebar_data,
+                dpi_scale,
+            );
+            w4.utilities.emit_draw_primitives(
+                &mut draw_list,
+                atlas,
+                palette,
+                budget,
+                &config.utilities,
+                w4.utilities_data,
+                dpi_scale,
+            );
+        }
         d.osd.emit_draw_primitives(
             &mut draw_list,
             atlas,
@@ -302,6 +373,7 @@ pub struct ShellCompositor {
     ui_instance_buf: wgpu::Buffer,
     ui_instance_capacity: usize,
     atlas_tex: wgpu::Texture,
+    sprite_tex: wgpu::Texture,
 }
 
 impl ShellCompositor {
@@ -451,6 +523,7 @@ impl ShellCompositor {
                 uniform_bgl_entry(0, wgpu::ShaderStages::VERTEX),
                 tex2d_bgl_entry(1),
                 sampler_bgl_entry(2),
+                tex2d_bgl_entry(3),
             ],
         });
         let ui_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -520,6 +593,22 @@ impl ShellCompositor {
         });
         let atlas_view = atlas_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
+        let sprite_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("halcyon-sprite-atlas"),
+            size: wgpu::Extent3d {
+                width: SPRITE_ATLAS_DIM,
+                height: SPRITE_ATLAS_DIM,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let sprite_view = sprite_tex.create_view(&wgpu::TextureViewDescriptor::default());
+
         let ui_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("halcyon-ui-bg"),
             layout: &ui_bgl,
@@ -535,6 +624,10 @@ impl ShellCompositor {
                 wgpu::BindGroupEntry {
                     binding: 2,
                     resource: wgpu::BindingResource::Sampler(&linear_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&sprite_view),
                 },
             ],
         });
@@ -564,6 +657,7 @@ impl ShellCompositor {
             ui_instance_buf,
             ui_instance_capacity,
             atlas_tex,
+            sprite_tex,
         })
     }
 
@@ -616,6 +710,46 @@ impl ShellCompositor {
             },
         );
         atlas.clear_dirty();
+    }
+
+    /// Uploads `SpriteAtlas` RGBA8 texels (native app icons + Dino sprites) only when dirty.
+    pub fn sync_sprite_atlas(&self, sprites: &mut SpriteAtlas) {
+        if !sprites.is_dirty() {
+            return;
+        }
+        let (sw, sh) = sprites.dimensions();
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.sprite_tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            sprites.pixels(),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(sw * 4),
+                rows_per_image: Some(sh),
+            },
+            wgpu::Extent3d {
+                width: sw,
+                height: sh,
+                depth_or_array_layers: 1,
+            },
+        );
+        sprites.clear_dirty();
+    }
+
+    /// Renders one complete DirectComposition frame syncing both `GlyphAtlas` and RGBA8 `SpriteAtlas`.
+    pub fn render_frame_with_sprites(
+        &mut self,
+        assembled: &AssembledShellFrame,
+        atlas: &mut GlyphAtlas,
+        sprites: &mut SpriteAtlas,
+        budget: &RenderBudget,
+    ) -> Result<(), CompositorError> {
+        self.sync_sprite_atlas(sprites);
+        self.render_frame(assembled, atlas, budget)
     }
 
     /// Renders one complete DirectComposition frame governed by `budget` (Dual-Kawase + Liquid SDF + UI).

@@ -20,6 +20,7 @@ halcyon-config.workspace = true
 halcyon-gpu.workspace = true
 halcyon-services.workspace = true
 halcyon-theme.workspace = true
+image.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

@@ -19,6 +19,7 @@ use crate::glyph_atlas::{FontFace, GlyphAtlas, VectorIcon};
 use crate::hit_test::HitRect;
 use crate::primitives::UiDrawList;
 use crate::spring::Spring1D;
+use crate::sprite_atlas::SpriteAtlas;
 
 /// Active operational mode of the Command Launcher.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -964,6 +965,23 @@ impl LauncherState {
         config: &LauncherConfig,
         dpi_scale: f32,
     ) {
+        self.emit_draw_primitives_with_sprites(
+            draw, atlas, None, palette, budget, config, dpi_scale,
+        );
+    }
+
+    /// Emits Command Launcher primitives using native Win32 RGBA app icons from `sprites` when available.
+    #[allow(clippy::too_many_arguments)]
+    pub fn emit_draw_primitives_with_sprites(
+        &self,
+        draw: &mut UiDrawList,
+        atlas: &mut GlyphAtlas,
+        sprites: Option<&SpriteAtlas>,
+        palette: &HalcyonPalette,
+        budget: &RenderBudget,
+        config: &LauncherConfig,
+        dpi_scale: f32,
+    ) {
         if !self.is_rendered() {
             return;
         }
@@ -1172,14 +1190,32 @@ impl LauncherState {
                 );
             } else {
                 let icon_sz = 18.0 * scale;
-                atlas.push_icon(
-                    draw,
-                    row.icon,
-                    x + 12.0 * scale,
-                    y + (h - icon_sz) * 0.5,
-                    icon_sz,
-                    if selected { on_primary_ctr } else { primary },
-                );
+                let native_uv = sprites.and_then(|sp| match &row.action {
+                    LauncherAction::ActivateWindow(hwnd) => sp.uv_for(&format!("hwnd:{hwnd}")),
+                    LauncherAction::LaunchAppTarget(target) => sp
+                        .uv_for(&format!("path:{}", target.to_ascii_lowercase()))
+                        .or_else(|| sp.uv_for(&format!("app:{}", row.title.to_ascii_lowercase()))),
+                    _ => None,
+                });
+                if let Some(uv) = native_uv {
+                    draw.push_sprite_quad(
+                        x + 12.0 * scale,
+                        y + (h - icon_sz) * 0.5,
+                        icon_sz,
+                        icon_sz,
+                        uv,
+                        [1.0, 1.0, 1.0, alpha],
+                    );
+                } else {
+                    atlas.push_icon(
+                        draw,
+                        row.icon,
+                        x + 12.0 * scale,
+                        y + (h - icon_sz) * 0.5,
+                        icon_sz,
+                        if selected { on_primary_ctr } else { primary },
+                    );
+                }
                 let title_short: String = row.title.chars().take(48).collect();
                 atlas.push_text(
                     draw,

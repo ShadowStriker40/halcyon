@@ -80,6 +80,16 @@ pub fn engage_takeover(
 pub fn emergency_restore_windows_shell(journal: &RestoreJournal) -> Result<(), Win11Error> {
     let saved = journal.load().unwrap_or(None);
 
+    if let Some(ref state) = saved {
+        for &hwnd_id in &state.cloaked_workspace_hwnds {
+            let _ = crate::wm_hooks::set_window_workspace_cloaked(hwnd_id, false);
+            crate::wm_hooks::sync_window_dwm_chrome(hwnd_id, None, false);
+        }
+        if state.desktop_icons_were_visible {
+            let _ = crate::system_toggles::set_desktop_icons_visible(true);
+        }
+    }
+
     restore_windows_taskbars_impl();
 
     if let Some(state) = saved.filter(|s| s.modified_winlogon_shell) {

@@ -23,7 +23,7 @@ pub enum FontFace {
     MonoTabular,
 }
 
-/// Complete catalog of 50 uniform-stroke geometric vector icons rasterized into the atlas.
+/// Complete catalog of 62 uniform-stroke geometric vector icons rasterized into the atlas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum VectorIcon {
     HalcyonLogo,
@@ -76,10 +76,22 @@ pub enum VectorIcon {
     Close,
     Download,
     Sparkles,
+    RobotAi,
+    DinoGame,
+    TimerClock,
+    RecordDot,
+    ShareNearby,
+    Pin,
+    Maximize,
+    Minimize,
+    Refresh,
+    Send,
+    NewsFeed,
+    DesktopIcons,
 }
 
 impl VectorIcon {
-    /// Complete ordered slice of all 50 built-in geometric vector icons.
+    /// Complete ordered slice of all 62 built-in geometric vector icons.
     pub const ALL: &'static [Self] = &[
         Self::HalcyonLogo,
         Self::Wifi,
@@ -131,6 +143,18 @@ impl VectorIcon {
         Self::Close,
         Self::Download,
         Self::Sparkles,
+        Self::RobotAi,
+        Self::DinoGame,
+        Self::TimerClock,
+        Self::RecordDot,
+        Self::ShareNearby,
+        Self::Pin,
+        Self::Maximize,
+        Self::Minimize,
+        Self::Refresh,
+        Self::Send,
+        Self::NewsFeed,
+        Self::DesktopIcons,
     ];
 }
 
@@ -851,6 +875,78 @@ fn icon_sdf(icon: VectorIcon, x: f32, y: f32, s: f32) -> f32 {
             let d1 = sd_segment(x, y, -0.34, -0.34, 0.34, 0.34) - s * 0.75;
             let d2 = sd_segment(x, y, 0.34, -0.34, -0.34, 0.34) - s * 0.75;
             v.min(h).min(d1).min(d2)
+        }
+        VectorIcon::RobotAi => {
+            let head = sd_box_outline(x, y - 0.08, 0.56, 0.44, 0.14) - s;
+            let ant = sd_segment(x, y, 0.0, -0.66, 0.0, -0.38) - s;
+            let e1 = ((x + 0.22).powi(2) + (y - 0.04).powi(2)).sqrt() - s * 1.1;
+            let e2 = ((x - 0.22).powi(2) + (y - 0.04).powi(2)).sqrt() - s * 1.1;
+            head.min(ant).min(e1).min(e2)
+        }
+        VectorIcon::DinoGame => {
+            let head = sd_box_outline(x - 0.18, y + 0.34, 0.30, 0.20, 0.06) - s;
+            let body = sd_box_outline(x + 0.08, y - 0.08, 0.36, 0.26, 0.08) - s;
+            let leg1 = sd_segment(x, y, -0.18, 0.22, -0.18, 0.58) - s;
+            let leg2 = sd_segment(x, y, 0.12, 0.22, 0.12, 0.58) - s;
+            head.min(body).min(leg1).min(leg2)
+        }
+        VectorIcon::TimerClock => {
+            let ring = (len - 0.56).abs() - s;
+            let h1 = sd_segment(x, y, 0.0, 0.0, 0.0, -0.34) - s;
+            let h2 = sd_segment(x, y, 0.0, 0.0, 0.28, 0.16) - s;
+            let cap = sd_segment(x, y, -0.18, -0.72, 0.18, -0.72) - s;
+            ring.min(h1).min(h2).min(cap)
+        }
+        VectorIcon::RecordDot => {
+            let outer = (len - 0.60).abs() - s;
+            let inner = len - 0.26;
+            outer.min(inner)
+        }
+        VectorIcon::ShareNearby => {
+            let r1 = (len - 0.26).abs() - s * 0.9;
+            let r2 = (len - 0.56).abs() - s * 0.9;
+            let arrow = sd_segment(x, y, 0.0, 0.22, 0.0, -0.64)
+                .min(sd_segment(x, y, -0.22, -0.40, 0.0, -0.64))
+                .min(sd_segment(x, y, 0.22, -0.40, 0.0, -0.64))
+                - s;
+            r1.min(r2).min(arrow)
+        }
+        VectorIcon::Pin => {
+            let head = sd_box_outline(x, y + 0.22, 0.32, 0.22, 0.08) - s;
+            let stem = sd_segment(x, y, 0.0, 0.02, 0.0, 0.62) - s;
+            let bar = sd_segment(x, y, -0.42, 0.02, 0.42, 0.02) - s;
+            head.min(stem).min(bar)
+        }
+        VectorIcon::Maximize => sd_box_outline(x, y, 0.52, 0.52, 0.10) - s,
+        VectorIcon::Minimize => sd_segment(x, y, -0.52, 0.36, 0.52, 0.36) - s * 1.1,
+        VectorIcon::Refresh => {
+            let ring = (len - 0.52).abs() - s;
+            let tip = sd_segment(x, y, 0.26, -0.56, 0.56, -0.26)
+                .min(sd_segment(x, y, 0.56, -0.26, 0.24, -0.18))
+                - s;
+            ring.min(tip)
+        }
+        VectorIcon::Send => {
+            let top = sd_segment(x, y, -0.58, -0.44, 0.62, 0.0) - s;
+            let bot = sd_segment(x, y, -0.58, 0.44, 0.62, 0.0) - s;
+            let mid = sd_segment(x, y, -0.58, -0.44, -0.28, 0.0)
+                .min(sd_segment(x, y, -0.58, 0.44, -0.28, 0.0))
+                - s;
+            top.min(bot).min(mid)
+        }
+        VectorIcon::NewsFeed => {
+            let frame = sd_box_outline(x, y, 0.58, 0.54, 0.10) - s;
+            let l1 = sd_segment(x, y, -0.34, -0.24, 0.34, -0.24) - s * 0.9;
+            let l2 = sd_segment(x, y, -0.34, 0.04, 0.34, 0.04) - s * 0.9;
+            let l3 = sd_segment(x, y, -0.34, 0.30, 0.12, 0.30) - s * 0.9;
+            frame.min(l1).min(l2).min(l3)
+        }
+        VectorIcon::DesktopIcons => {
+            let b1 = sd_box_outline(x + 0.30, y + 0.30, 0.20, 0.20, 0.05) - s;
+            let b2 = sd_box_outline(x - 0.30, y + 0.30, 0.20, 0.20, 0.05) - s;
+            let b3 = sd_box_outline(x + 0.30, y - 0.30, 0.20, 0.20, 0.05) - s;
+            let b4 = sd_box_outline(x - 0.30, y - 0.30, 0.20, 0.20, 0.05) - s;
+            b1.min(b2).min(b3).min(b4)
         }
     }
 }

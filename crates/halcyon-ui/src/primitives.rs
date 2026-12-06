@@ -157,6 +157,29 @@ impl UiDrawList {
         });
     }
 
+    /// Pushes a full-color `Rgba8UnormSrgb` app icon or sprite quad from `SpriteAtlas` (Mode 3).
+    #[allow(clippy::too_many_arguments)]
+    pub fn push_sprite_quad(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        uv_rect: [f32; 4],
+        tint: [f32; 4],
+    ) {
+        if w <= 0.0 || h <= 0.0 || tint[3] <= 0.001 {
+            return;
+        }
+        self.instances.push(UiInstanceRaw {
+            rect_xywh: [x, y, w, h],
+            uv_xywh: uv_rect,
+            fill_color: tint,
+            border_color: [0.0; 4],
+            params: [0.0, 0.0, 3.0, 0.0],
+        });
+    }
+
     /// Pushes an anti-aliased horizontal or vertical progress capsule (`value` in `0.0..=1.0`).
     #[allow(clippy::too_many_arguments)]
     pub fn push_progress_bar(

@@ -8,11 +8,14 @@ pub mod app_indexer;
 pub mod audio_bridge;
 pub mod clipboard;
 pub mod conpty;
+pub mod dwm_thumbnails;
 pub mod error;
+pub mod icon_cache;
 pub mod input_hooks;
 pub mod keepawake;
 pub mod live_desktop;
 pub mod media_gsmtc;
+pub mod notifications_winrt;
 pub mod osd_suppress;
 pub mod overlay_window;
 pub mod panic_hotkey;
@@ -20,7 +23,9 @@ pub mod power_game;
 pub mod priority_boot;
 pub mod restore_journal;
 pub mod shell_cloak;
+pub mod system_toggles;
 pub mod touchpad;
+pub mod wm_hooks;
 pub mod workarea;
 
 pub use app_indexer::{
@@ -34,8 +39,12 @@ pub use clipboard::{
 pub use conpty::{
     AnsiTerminalBuffer, ConPtyTerminalSession, TerminalGridSnapshot, TerminalLine, TerminalSpan,
 };
+pub use dwm_thumbnails::{fit_thumbnail_rect, DwmThumbnailManager, DwmThumbnailSlot};
 pub use error::Win11Error;
-pub use input_hooks::{GlobalHotkeyAction, GlobalInputHook, KeyChord};
+pub use icon_cache::{
+    bgra_to_rgba_with_legacy_alpha_fix, ExtractedRgbaIcon, Win32IconExtractor,
+};
+pub use input_hooks::{GlobalHotkeyAction, GlobalInputHook, KeyChord, WmHotkeyDirection};
 pub use keepawake::{KeepAwakeController, KeepAwakeDuration};
 pub use live_desktop::{
     activate_or_toggle_window, enumerate_running_windows, minimize_all_windows,
@@ -43,6 +52,7 @@ pub use live_desktop::{
     SystemTelemetryPoller,
 };
 pub use media_gsmtc::{GsmtcMediaBridge, MediaTransportCommand};
+pub use notifications_winrt::{NotificationAccessState, WinRtNotificationBridge};
 pub use osd_suppress::{
     is_compact_win11_osd_rect, DisplayBrightnessController, NativeOsdSuppressor,
 };
@@ -58,9 +68,18 @@ pub use shell_cloak::{
     emergency_restore_windows_shell, engage_takeover, launch_file_explorer_window,
     validate_pure_shell_binary, ShellTakeoverReport,
 };
+pub use system_toggles::{
+    is_desktop_icons_visible, open_windows_quick_setting_uri, set_desktop_icons_visible,
+    ScreenRecorderController,
+};
 pub use touchpad::{
     parse_ptp_hid_report_heuristic, TouchpadContactFrame, TouchpadGesture,
     TouchpadGestureRecognizer,
+};
+pub use wm_hooks::{
+    apply_window_geometries_batch, enumerate_detailed_windows, inspect_manageable_window,
+    perform_window_control, rgb_to_colorref, set_window_workspace_cloaked, sync_window_dwm_chrome,
+    WindowControlOp, WindowDetailedInfo, WmEventBridge, WmOsEvent,
 };
 pub use workarea::{
     apply_primary_workarea, compute_halcyon_workarea, enumerate_monitors, MonitorInfo, PixelRect,

@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use halcyon_config::{
     ConfigStore, GpuMode, HalcyonPaths, OsdStyle, ScreenEdge, WallpaperSwitcherLayout,
+    WindowLayoutMode,
 };
 use halcyon_gpu::{enumerate_system_adapters, select_adapters, PowerGovernor};
 use halcyon_services::{evaluate_math_expression, fuzzy_score};
@@ -100,6 +101,25 @@ impl From<StudioWallpaperLayout> for WallpaperSwitcherLayout {
     }
 }
 
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum StudioWindowLayout {
+    Floating,
+    Dwindle,
+    MasterStack,
+    Monocle,
+}
+
+impl From<StudioWindowLayout> for WindowLayoutMode {
+    fn from(value: StudioWindowLayout) -> Self {
+        match value {
+            StudioWindowLayout::Floating => Self::Floating,
+            StudioWindowLayout::Dwindle => Self::Dwindle,
+            StudioWindowLayout::MasterStack => Self::MasterStack,
+            StudioWindowLayout::Monocle => Self::Monocle,
+        }
+    }
+}
+
 #[derive(Debug, Parser)]
 #[command(
     name = "halcyon",
@@ -168,6 +188,25 @@ enum Command {
         #[arg(value_enum)]
         layout: StudioWallpaperLayout,
     },
+    /// Configure Hybrid Window Manager default layout (`floating`, `dwindle`, `master-stack`, `monocle`).
+    SetWindowLayout {
+        #[arg(value_enum)]
+        layout: StudioWindowLayout,
+        /// Enable or disable `Ctrl+Drag` Persistent Tear-Off Floating.
+        #[arg(long)]
+        ctrl_drag_tear_off: Option<bool>,
+    },
+    /// Configure Right Sidebar AI Assistant provider (`ollama`, `openai`, `claude`), endpoint, and model.
+    ConfigureAi {
+        #[arg(long)]
+        provider: Option<String>,
+        #[arg(long)]
+        endpoint: Option<String>,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        allow_tools: Option<bool>,
+    },
     /// Evaluate a math expression or unit conversion using Halcyon's instant Launcher engine.
     EvalMath {
         /// Expression to evaluate (e.g., `"(2+3)*4^2"`, `"100 km to mi"`, `"0xFF + 16"`).
@@ -207,6 +246,11 @@ struct DiagnosticsReport {
     wallpaper_layout: WallpaperSwitcherLayout,
     conpty_terminal_enabled: bool,
     indexed_apps: usize,
+    window_layout: WindowLayoutMode,
+    ctrl_drag_tear_off: bool,
+    ai_provider: String,
+    ai_model: String,
+    quick_share_enabled: bool,
     panic_hotkey: String,
 }
 
@@ -336,6 +380,52 @@ async fn main() -> Result<()> {
             store.save(cfg)?;
             println!("Updated Halcyon Wallpaper Switcher layout to {applied:?}");
         }
+        Some(Command::SetWindowLayout {
+            layout,
+            ctrl_drag_tear_off,
+        }) => {
+            let mut cfg = store.snapshot();
+            let applied: WindowLayoutMode = layout.into();
+            cfg.window_manager.default_layout = applied;
+            if let Some(v) = ctrl_drag_tear_off {
+                cfg.window_manager.ctrl_drag_tear_off_float = v;
+            }
+            let tear = cfg.window_manager.ctrl_drag_tear_off_float;
+            store.save(cfg)?;
+            println!(
+                "Updated Halcyon Hybrid WM layout to {applied:?} (ctrl_drag_tear_off={tear})"
+            );
+        }
+        Some(Command::ConfigureAi {
+            provider,
+            endpoint,
+            model,
+            allow_tools,
+        }) => {
+            let mut cfg = store.snapshot();
+            if let Some(p) = provider {
+                cfg.ai.provider = p;
+            }
+            if let Some(ep) = endpoint {
+                cfg.ai.endpoint_url = ep;
+            }
+            if let Some(m) = model {
+                cfg.ai.model = m;
+            }
+            if let Some(t) = allow_tools {
+                cfg.ai.allow_shell_tool_calls = t;
+            }
+            let summary = (
+                cfg.ai.provider.clone(),
+                cfg.ai.model.clone(),
+                cfg.ai.allow_shell_tool_calls,
+            );
+            store.save(cfg)?;
+            println!(
+                "Updated Halcyon AI Assistant (provider={}, model={}, tools={})",
+                summary.0, summary.1, summary.2
+            );
+        }
         Some(Command::EvalMath { expression }) => {
             if let Some(res) = evaluate_math_expression(&expression) {
                 println!("{}", serde_json::to_string_pretty(&res)?);
@@ -402,6 +492,11 @@ async fn main() -> Result<()> {
                 wallpaper_layout: cfg.launcher.wallpaper_layout,
                 conpty_terminal_enabled: cfg.dashboard.enable_conpty_terminal,
                 indexed_apps,
+                window_layout: cfg.window_manager.default_layout,
+                ctrl_drag_tear_off: cfg.window_manager.ctrl_drag_tear_off_float,
+                ai_provider: cfg.ai.provider,
+                ai_model: cfg.ai.model,
+                quick_share_enabled: cfg.utilities.quick_share_enabled,
                 panic_hotkey: cfg.shortcuts.panic_restore,
             };
             println!("{}", serde_json::to_string_pretty(&report)?);

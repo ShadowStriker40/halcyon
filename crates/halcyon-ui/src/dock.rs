@@ -14,6 +14,7 @@ use crate::glyph_atlas::{FontFace, GlyphAtlas, VectorIcon};
 use crate::hit_test::HitRect;
 use crate::primitives::UiDrawList;
 use crate::spring::Spring1D;
+use crate::sprite_atlas::SpriteAtlas;
 
 /// Decoupled snapshot of a live Windows 11 window fed into the Dock for pinning & Intellihide.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -477,6 +478,24 @@ impl DockState {
         config: &DockConfig,
         dpi_scale: f32,
     ) {
+        self.emit_draw_primitives_with_sprites(
+            draw, atlas, None, palette, budget, config, dpi_scale,
+        );
+    }
+
+    /// Emits batched Dock primitives using native full-color Win32 RGBA app icons from `sprites`
+    /// when extracted, with crisp monogram fallback.
+    #[allow(clippy::too_many_arguments)]
+    pub fn emit_draw_primitives_with_sprites(
+        &self,
+        draw: &mut UiDrawList,
+        atlas: &mut GlyphAtlas,
+        sprites: Option<&SpriteAtlas>,
+        palette: &HalcyonPalette,
+        budget: &RenderBudget,
+        config: &DockConfig,
+        dpi_scale: f32,
+    ) {
         if !config.enabled || self.reveal_spring.value <= 0.03 {
             return;
         }
@@ -538,24 +557,42 @@ impl DockState {
                 if hovered { shadow } else { shadow * 0.4 },
             );
 
-            // Clean monogram glyph inside tile until per-app HWND icon textures land in Wave 4.
-            let initial = item
-                .label
-                .chars()
-                .next()
-                .map(|c| c.to_ascii_uppercase().to_string())
-                .unwrap_or_else(|| "A".to_string());
-            let font_sz = (ih * 0.44).clamp(12.0, 28.0);
-            let (tw, th) = atlas.measure_text(FontFace::DisplaySans, &initial, font_sz);
-            atlas.push_text(
-                draw,
-                FontFace::DisplaySans,
-                &initial,
-                ix + (iw - tw) * 0.5,
-                iy + (ih - th) * 0.5,
-                font_sz,
-                if item.is_focused { primary } else { fg },
-            );
+            let sprite_uv = sprites.and_then(|sp| {
+                item.window_ids
+                    .first()
+                    .and_then(|hwnd| sp.uv_for(&format!("hwnd:{hwnd}")))
+                    .or_else(|| sp.uv_for(&format!("app:{}", item.app_id.to_ascii_lowercase())))
+            });
+
+            if let Some(uv) = sprite_uv {
+                let pad = (iw * 0.16).max(4.0);
+                draw.push_sprite_quad(
+                    ix + pad,
+                    iy + pad,
+                    (iw - pad * 2.0).max(8.0),
+                    (ih - pad * 2.0).max(8.0),
+                    uv,
+                    [1.0, 1.0, 1.0, 1.0],
+                );
+            } else {
+                let initial = item
+                    .label
+                    .chars()
+                    .next()
+                    .map(|c| c.to_ascii_uppercase().to_string())
+                    .unwrap_or_else(|| "A".to_string());
+                let font_sz = (ih * 0.44).clamp(12.0, 28.0);
+                let (tw, th) = atlas.measure_text(FontFace::DisplaySans, &initial, font_sz);
+                atlas.push_text(
+                    draw,
+                    FontFace::DisplaySans,
+                    &initial,
+                    ix + (iw - tw) * 0.5,
+                    iy + (ih - th) * 0.5,
+                    font_sz,
+                    if item.is_focused { primary } else { fg },
+                );
+            }
 
             // Running / focused / minimized indicator pip along the outer dock edge.
             if !item.window_ids.is_empty() {

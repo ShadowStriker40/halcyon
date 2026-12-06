@@ -11,6 +11,15 @@ use tracing::{info, warn};
 
 use halcyon_config::ShortcutsConfig;
 
+/// Directional focus navigation direction emitted by global WM shortcuts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WmHotkeyDirection {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
 /// High-level shell shortcut action emitted by `GlobalInputHook`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GlobalHotkeyAction {
@@ -24,6 +33,9 @@ pub enum GlobalHotkeyAction {
     ToggleUtilities,
     ToggleOverview,
     SwitchWorkspace(u8),
+    MoveWindowToWorkspace(u8),
+    ToggleFocusedFloat,
+    FocusWindowDirection(WmHotkeyDirection),
     VolumeChanged,
     MediaKeyPressed,
     CapsLockToggled,
@@ -61,6 +73,22 @@ impl KeyChord {
                 "space" => chord.vk = 0x20,
                 "enter" | "return" => chord.vk = 0x0D,
                 "esc" | "escape" => chord.vk = 0x1B,
+                "left" => chord.vk = 0x25,
+                "up" => chord.vk = 0x26,
+                "right" => chord.vk = 0x27,
+                "down" => chord.vk = 0x28,
+                "f1" => chord.vk = 0x70,
+                "f2" => chord.vk = 0x71,
+                "f3" => chord.vk = 0x72,
+                "f4" => chord.vk = 0x73,
+                "f5" => chord.vk = 0x74,
+                "f6" => chord.vk = 0x75,
+                "f7" => chord.vk = 0x76,
+                "f8" => chord.vk = 0x77,
+                "f9" => chord.vk = 0x78,
+                "f10" => chord.vk = 0x79,
+                "f11" => chord.vk = 0x7A,
+                "f12" => chord.vk = 0x7B,
                 "/" | "slash" => chord.vk = 0xBF,
                 "." | "period" => chord.vk = 0xBE,
                 other if other.len() == 1 => {
@@ -111,11 +139,32 @@ impl HookBindingTable {
             (cfg.sidebar.as_str(), GlobalHotkeyAction::ToggleSidebar),
             (cfg.utilities.as_str(), GlobalHotkeyAction::ToggleUtilities),
             (cfg.overview.as_str(), GlobalHotkeyAction::ToggleOverview),
+            (
+                cfg.toggle_float.as_str(),
+                GlobalHotkeyAction::ToggleFocusedFloat,
+            ),
         ];
         for (spec, action) in pairs {
             if let Some(chord) = KeyChord::parse(spec) {
                 chords.push((chord, action));
             }
+        }
+        for (vk, dir) in [
+            (0x25u16, WmHotkeyDirection::Left),
+            (0x26u16, WmHotkeyDirection::Up),
+            (0x27u16, WmHotkeyDirection::Right),
+            (0x28u16, WmHotkeyDirection::Down),
+        ] {
+            chords.push((
+                KeyChord {
+                    win: true,
+                    ctrl: false,
+                    shift: false,
+                    alt: true,
+                    vk,
+                },
+                GlobalHotkeyAction::FocusWindowDirection(dir),
+            ));
         }
         for ws in 1..=9u8 {
             chords.push((
@@ -127,6 +176,16 @@ impl HookBindingTable {
                     vk: u16::from(b'0' + ws),
                 },
                 GlobalHotkeyAction::SwitchWorkspace(ws),
+            ));
+            chords.push((
+                KeyChord {
+                    win: true,
+                    ctrl: false,
+                    shift: true,
+                    alt: false,
+                    vk: u16::from(b'0' + ws),
+                },
+                GlobalHotkeyAction::MoveWindowToWorkspace(ws),
             ));
         }
         Self {

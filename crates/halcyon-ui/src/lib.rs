@@ -7,13 +7,18 @@
 pub mod bar;
 pub mod compositor;
 pub mod dashboard;
+pub mod dino_game;
 pub mod dock;
 pub mod glyph_atlas;
 pub mod hit_test;
 pub mod launcher;
 pub mod osd;
+pub mod overview;
 pub mod primitives;
+pub mod sidebar;
 pub mod spring;
+pub mod sprite_atlas;
+pub mod utilities;
 
 use bytemuck::{Pod, Zeroable};
 
@@ -23,12 +28,13 @@ pub use bar::{
 };
 pub use compositor::{
     build_shell_frame, build_shell_frame_with_drawers, AssembledShellFrame, CompositorError,
-    ShellCompositor, ShellDrawersFrame,
+    ShellCompositor, ShellDrawersFrame, Wave4OverlaysFrame,
 };
 pub use dashboard::{
     DashboardAction, DashboardDataContext, DashboardState, DashboardTab, DashboardTerminalRow,
     TelemetryHistory,
 };
+pub use dino_game::{DinoGameState, DinoObstacle, DinoObstacleKind, DinoSkin};
 pub use dock::{
     compute_raised_cosine_magnification, DockAction, DockItemState, DockState, DockWindowSnapshot,
 };
@@ -39,8 +45,12 @@ pub use launcher::{
     LauncherShellCommand, LauncherState, WallpaperCandidate,
 };
 pub use osd::{OsdAction, OsdChannel, OsdState};
+pub use overview::{OverviewAction, OverviewState, OverviewWindowItem};
 pub use primitives::{UiDrawList, UiInstanceRaw, UiScreenUniforms};
+pub use sidebar::{SidebarAction, SidebarDataContext, SidebarState, SidebarTab};
 pub use spring::Spring1D;
+pub use sprite_atlas::{SpriteAtlas, SPRITE_ATLAS_DIM};
+pub use utilities::{UtilitiesAction, UtilitiesDataContext, UtilitiesState};
 
 /// Embedded WGSL source for the Liquid Quartz screen frame & extruding drawer SDF shader.
 pub const LIQUID_FRAME_WGSL: &str = include_str!("shaders/liquid_frame.wgsl");
@@ -162,9 +172,9 @@ mod tests {
     }
 
     #[test]
-    fn glyph_atlas_bakes_all_50_vector_icons_and_enforces_tabular_mono_digits() {
+    fn glyph_atlas_bakes_all_62_vector_icons_and_enforces_tabular_mono_digits() {
         let mut atlas = GlyphAtlas::new();
-        assert_eq!(VectorIcon::ALL.len(), 50);
+        assert_eq!(VectorIcon::ALL.len(), 62);
         for &icon in VectorIcon::ALL {
             let uv = atlas.icon_uv(icon);
             assert!(uv[2] > uv[0] && uv[3] > uv[1], "icon {icon:?} missing from atlas");
@@ -329,5 +339,129 @@ mod tests {
         // Left Bar catches clicks; center desktop passes clicks straight through.
         assert!(hit_test_point(&frame.hit_scene, 20.0, 540.0));
         assert!(!hit_test_point(&frame.hit_scene, 960.0, 540.0));
+    }
+
+    #[test]
+    fn wave4_drawers_and_sprite_atlas_composite_cleanly() {
+        let cfg = HalcyonConfig::default();
+        let palette = builtin_preset(&cfg.appearance.active_scheme, cfg.appearance.dark_mode);
+        let budget = PowerGovernor::new(cfg.gpu_power.clone(), 120).evaluate();
+        let mut atlas = GlyphAtlas::new();
+        let mut sprites = SpriteAtlas::new();
+        let dino_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/sprites/dino");
+        if dino_dir.is_dir() {
+            assert!(sprites.load_dino_sprites(&dino_dir) >= 10);
+        }
+
+        let bar = BarState::new();
+        let dock = DockState::new();
+        let launcher = LauncherState::new();
+        let mut dashboard = DashboardState::new();
+        let osd = OsdState::new();
+        let mut sidebar = SidebarState::new();
+        let mut utilities = UtilitiesState::new();
+        let mut overview = OverviewState::new();
+        let now = Instant::now();
+
+        sidebar.open_tab(SidebarTab::Dino);
+        utilities.toggle();
+        overview.toggle(1);
+        for _ in 0..35 {
+            sidebar.tick(0.016, now, 1920.0, 1080.0, 1.0, &cfg.sidebar, 10.0, 10.0);
+            utilities.tick(0.016, 1920.0, 1080.0, 1.0, 10.0, 10.0, 10.0);
+            overview.tick_and_layout(0.016, 1920.0, 1080.0, 1.0, &cfg.overview, 9, &[]);
+        }
+
+        let bar_ctx = BarTelemetryContext::default();
+        let history = TelemetryHistory::new(16);
+        let weather = halcyon_services::WeatherForecastSnapshot::offline_placeholder("London");
+        let spectrum = halcyon_audio::SpectrumFrame::silent(24);
+        let dash_data = DashboardDataContext {
+            user_name: "Halcyon",
+            clock_primary: "12:00",
+            clock_date: "Mon 01",
+            telemetry: &bar_ctx.telemetry,
+            history: &history,
+            power_source: bar_ctx.power_source,
+            gpu_mode: bar_ctx.effective_gpu_mode,
+            gpu_adapter_name: "Test GPU",
+            media: None,
+            spectrum: &spectrum,
+            lyrics: &[],
+            weather: &weather,
+            notes: &[],
+            active_note_index: 0,
+            wallhaven_entries: &[],
+            terminal_rows: &[],
+            terminal_alive: false,
+        };
+        let sidebar_data = SidebarDataContext {
+            notifications: &[],
+            dnd_quiet: false,
+            dnd_holders: &[],
+            notification_access_allowed: true,
+            ai_messages: &[],
+            ai_pending_tools: &[],
+            ai_busy: false,
+            ai_config: &cfg.ai,
+            news: &[],
+        };
+        let utilities_data = UtilitiesDataContext {
+            volume: 0.5,
+            volume_muted: false,
+            mic_muted: false,
+            brightness: 0.8,
+            gaming_mode: false,
+            keep_awake: false,
+            dnd_active: false,
+            dark_mode: true,
+            desktop_icons_visible: true,
+            layout_mode: halcyon_config::WindowLayoutMode::Dwindle,
+            gpu_mode: budget.effective_mode,
+            timer_label: "Focus",
+            timer_remaining_secs: 1500,
+            timer_running: false,
+            timer_progress: 0.0,
+            recording_active: false,
+            recording_elapsed_secs: 0,
+            recorder_fps: 60,
+            quick_share_enabled: true,
+            quick_share_device_name: "Halcyon-PC",
+            quick_share_peers: &[],
+            quick_share_offers: &[],
+            quick_share_transfers: &[],
+        };
+
+        let frame = build_shell_frame_with_drawers(
+            1920.0,
+            1080.0,
+            1.0,
+            &cfg,
+            &palette,
+            &budget,
+            &bar,
+            &dock,
+            ShellDrawersFrame {
+                launcher: &launcher,
+                dashboard: &mut dashboard,
+                dashboard_data: &dash_data,
+                osd: &osd,
+                wave4: Some(Wave4OverlaysFrame {
+                    sprites: &sprites,
+                    sidebar: &mut sidebar,
+                    sidebar_data: &sidebar_data,
+                    utilities: &mut utilities,
+                    utilities_data: &utilities_data,
+                    overview: &overview,
+                    overview_windows: &[],
+                    active_workspace: 1,
+                    active_layout: halcyon_config::WindowLayoutMode::Dwindle,
+                }),
+            },
+            &mut atlas,
+            &bar_ctx,
+        );
+        assert!(frame.draw_list.len() > 20);
+        assert!(frame.liquid_uniforms.rect_count >= 3);
     }
 }

@@ -8,19 +8,33 @@ use std::collections::BTreeSet;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+pub mod ai_client;
 pub mod calculator;
 pub mod emoji_catalog;
 pub mod error;
 pub mod fuzzy;
+pub mod news;
 pub mod notes;
+pub mod quick_share;
+pub mod timers;
 pub mod wallhaven;
 pub mod weather;
 
+pub use ai_client::{
+    extract_reply_and_tool_calls, AiAssistantClient, AiAssistantResponse, AiChatMessage,
+    AiMessageRole, AiProviderKind, AiShellToolCall, PendingToolConsent,
+};
 pub use calculator::{evaluate_math_expression, MathEvalResult};
 pub use emoji_catalog::{search_emoji_catalog, EmojiSymbolEntry, EMOJI_SYMBOL_CATALOG};
 pub use error::ServiceError;
 pub use fuzzy::fuzzy_score;
+pub use news::{NewsArticleItem, NewsFeedClient};
 pub use notes::{NoteDocument, NotesStore};
+pub use quick_share::{
+    IncomingShareOffer, QuickSharePeer, QuickShareService, QuickShareTransferStatus,
+    QUICK_SHARE_UDP_PORT,
+};
+pub use timers::{TimerCompletedEvent, TimerPresetKind, TimersController};
 pub use wallhaven::{WallhavenCategoryFilter, WallhavenClient, WallhavenWallpaperEntry};
 pub use weather::{
     map_wmo_code, DailyForecastSlot, HourlyForecastSlot, WeatherClient, WeatherConditionKind,
@@ -48,6 +62,18 @@ impl DndHoldRegistry {
     #[must_use]
     pub fn is_quiet(&self) -> bool {
         !self.holds.is_empty()
+    }
+
+    /// Returns `true` if a specific named hold is currently held.
+    #[must_use]
+    pub fn has_holder(&self, holder: &str) -> bool {
+        self.holds.contains(holder)
+    }
+
+    /// Returns sorted list of currently active hold names (e.g. `["gaming", "user"]`).
+    #[must_use]
+    pub fn active_holders(&self) -> Vec<String> {
+        self.holds.iter().cloned().collect()
     }
 }
 

@@ -36,6 +36,10 @@ jobs:
         shell: pwsh
         run: node scripts/sync-cortex.mjs --check
 
+      - name: Verify Local Rust Static Preflight Rules
+        shell: pwsh
+        run: node scripts/precheck-rust.mjs
+
       - name: Install Stable Rust Toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -53,7 +57,7 @@ jobs:
 
       - name: Clippy Strict Lint Gate
         shell: pwsh
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
 
       - name: Run Full Workspace Unit Test Suite
         shell: pwsh
