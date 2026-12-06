@@ -166,9 +166,30 @@ function checkCrate(crateName) {
         }
       }
     } else if (crateName === "halcyon-win11") {
+      let inUnsafeFnDepth = 0;
+      let awaitingUnsafeFnBrace = false;
       for (let i = 0; i < lines.length; i++) {
         const trimmed = lines[i].trim();
         if (trimmed.startsWith("//")) continue;
+        if (/\bunsafe\s+(?:extern\s+"[^"]+"\s+)?fn\b/.test(trimmed)) {
+          awaitingUnsafeFnBrace = true;
+        }
+        const opens = (trimmed.match(/\{/g) || []).length;
+        const closes = (trimmed.match(/\}/g) || []).length;
+        if (awaitingUnsafeFnBrace && opens > 0) {
+          inUnsafeFnDepth = opens - closes;
+          awaitingUnsafeFnBrace = false;
+          continue;
+        }
+        if (inUnsafeFnDepth > 0) {
+          if (/\bunsafe\s*\{/.test(trimmed)) {
+            errors.push(
+              `[unused_unsafe] ${rel}:${i + 1}: redundant \`unsafe { ... }\` inside \`unsafe fn\` (edition 2021)`
+            );
+          }
+          inUnsafeFnDepth = Math.max(0, inUnsafeFnDepth + opens - closes);
+          continue;
+        }
         if (/\bunsafe\s*\{/.test(trimmed)) {
           const ctxWindow = lines.slice(Math.max(0, i - 6), i + 1).join("\n");
           if (!ctxWindow.includes("SAFETY:")) {

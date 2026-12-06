@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
 files: 24
-loc: 7410
+loc: 7412
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 7410
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-ui]]
 > **External Dependencies:** `chrono`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows`, `windows-sys`
-> **Size:** 24 files, 7410 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 24 files, 7412 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -826,7 +826,7 @@ pub(crate) fn process_wm_input( lparam: windows_sys::Win32::Foundation::LPARAM, 
 pub fn parse_ptp_hid_report_heuristic(report: &[u8]) -> Option<TouchpadContactFrame>
 ```
 
-### `crates/halcyon-win11/src/wm_hooks.rs` (736 LOC)
+### `crates/halcyon-win11/src/wm_hooks.rs` (738 LOC)
 ```rust
 // L17
 pub enum WmOsEvent {
@@ -877,17 +877,17 @@ pub struct WmEventBridge {
 pub fn spawn() -> Self
 // L106
 pub fn drain_events(&self) -> Vec<WmOsEvent>
-// L291
+// L293
 pub fn enumerate_detailed_windows( ignore_hwnd: usize, halcyon_cloaked_hwnds: &BTreeSet<usize>, ) -> Vec<WindowDetailedInfo>
-// L346
+// L348
 pub fn inspect_manageable_window( hwnd_id: usize, ignore_hwnd: usize, allow_halcyon_cloaked: bool, ) -> Option<WindowDetailedInfo>
-// L516
+// L518
 pub fn apply_window_geometries_batch(updates: &[(usize, PixelRect)]) -> usize
-// L597
+// L599
 pub fn set_window_workspace_cloaked(hwnd_id: usize, cloaked: bool) -> bool
-// L634
+// L636
 pub fn sync_window_dwm_chrome(hwnd_id: usize, border_colorref: Option<u32>, round_corners: bool)
-// L681
+// L683
 pub fn perform_window_control(hwnd_id: usize, op: WindowControlOp) -> bool
 ```
 

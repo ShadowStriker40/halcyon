@@ -2122,8 +2122,7 @@ fn handle_overview_action(
             }
         }
         OverviewAction::FocusWindow(hwnd_id) => {
-            if let Some(win) = wm.window(WindowId(hwnd_id)) {
-                let ws = win.workspace;
+            if let Some(ws) = wm.window(WindowId(hwnd_id)).map(|w| w.workspace) {
                 if ws != wm.active_workspace() {
                     let _ = wm.switch_workspace(ws);
                     *active_layout_mode = wm.active_layout();

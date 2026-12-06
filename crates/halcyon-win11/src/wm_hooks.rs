@@ -227,7 +227,7 @@ unsafe extern "system" fn win_event_proc(
     drop(guard);
 
     // SAFETY: `GetAsyncKeyState` and `GetWindowRect` are thread-safe read-only Win32 queries on valid HWND.
-    let ctrl_now = unsafe { (GetAsyncKeyState(i32::from(VK_CONTROL)) as u16 & 0x8000) != 0 };
+    let ctrl_now = (GetAsyncKeyState(i32::from(VK_CONTROL)) as u16 & 0x8000) != 0;
 
     let maybe_ev = match event {
         EVENT_OBJECT_SHOW => Some(WmOsEvent::WindowShown { hwnd_id }),
@@ -264,7 +264,7 @@ unsafe extern "system" fn win_event_proc(
                 bottom: 0,
             };
             // SAFETY: Valid stack RECT pointer passed to GetWindowRect.
-            let ok = unsafe { GetWindowRect(hwnd, &mut rc) != 0 };
+            let ok = GetWindowRect(hwnd, &mut rc) != 0;
             if ok {
                 Some(WmOsEvent::MoveSizeEnd {
                     hwnd_id,
@@ -278,9 +278,11 @@ unsafe extern "system" fn win_event_proc(
         _ => None,
     };
 
-    if let (Some(ev), Ok(mut q)) = (maybe_ev, state.queue.lock()) {
-        if q.len() < 512 {
-            q.push_back(ev);
+    if let Some(ev) = maybe_ev {
+        if let Ok(mut q) = state.queue.lock() {
+            if q.len() < 512 {
+                q.push_back(ev);
+            }
         }
     }
 }
@@ -306,7 +308,7 @@ pub fn enumerate_detailed_windows(
 
         unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
             // SAFETY: `lparam` points to stack-local `EnumCtx` valid for the duration of `EnumWindows`.
-            let ctx = unsafe { &mut *(lparam as *mut EnumCtx<'_>) };
+            let ctx = &mut *(lparam as *mut EnumCtx<'_>);
             let hwnd_id = hwnd as usize;
             if let Some(info) = inspect_window_inner(
                 hwnd,
