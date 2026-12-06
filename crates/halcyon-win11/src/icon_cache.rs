@@ -200,7 +200,7 @@ fn hicon_to_rgba(hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) -> O
             }
             let mut bmp: BITMAP = zeroed();
             if GetObjectW(
-                info.hbmColor as *mut c_void,
+                info.hbmColor,
                 size_of::<BITMAP>() as i32,
                 &mut bmp as *mut BITMAP as *mut c_void,
             ) == 0
@@ -260,10 +260,10 @@ fn hicon_to_rgba(hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) -> O
         })();
 
         if !info.hbmColor.is_null() {
-            DeleteObject(info.hbmColor as *mut c_void);
+            DeleteObject(info.hbmColor);
         }
         if !info.hbmMask.is_null() {
-            DeleteObject(info.hbmMask as *mut c_void);
+            DeleteObject(info.hbmMask);
         }
         result
     }
