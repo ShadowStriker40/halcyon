@@ -932,7 +932,7 @@ async fn main() -> Result<()> {
                 &audio_bridge,
                 cfg.audio.ui_sounds_enabled,
                 cfg.audio.ui_sound_volume,
-                UiSoundEffect::NotificationPing,
+                UiSoundEffect::ChargeStart,
             );
             let n = notif_bridge.push_local(
                 "Halcyon Timer",
