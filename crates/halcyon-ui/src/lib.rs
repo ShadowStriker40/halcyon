@@ -162,9 +162,9 @@ mod tests {
     }
 
     #[test]
-    fn glyph_atlas_bakes_all_32_vector_icons_and_enforces_tabular_mono_digits() {
+    fn glyph_atlas_bakes_all_50_vector_icons_and_enforces_tabular_mono_digits() {
         let mut atlas = GlyphAtlas::new();
-        assert_eq!(VectorIcon::ALL.len(), 32);
+        assert_eq!(VectorIcon::ALL.len(), 50);
         for &icon in VectorIcon::ALL {
             let uv = atlas.icon_uv(icon);
             assert!(uv[2] > uv[0] && uv[3] > uv[1], "icon {icon:?} missing from atlas");
