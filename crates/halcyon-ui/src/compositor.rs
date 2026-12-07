@@ -460,6 +460,64 @@ fn build_shell_frame_inner(
     }
 }
 
+/// Builds an opaque smoked-quartz `AssembledShellFrame` for standalone DX12 apps such as Halcyon Studio.
+#[must_use]
+pub fn build_studio_frame(
+    screen_w: f32,
+    screen_h: f32,
+    dpi_scale: f32,
+    palette: &HalcyonPalette,
+    budget: &RenderBudget,
+    draw_list: UiDrawList,
+) -> AssembledShellFrame {
+    let w = screen_w.max(1.0);
+    let h = screen_h.max(1.0);
+    let _scale = dpi_scale.clamp(1.0, 4.0);
+    let mut bg = palette.background.to_f32_array();
+    bg[3] = 1.0;
+
+    let mut gpu_rects = [LiquidRectUniform::default(); 16];
+    gpu_rects[0] = LiquidRectUniform {
+        center_half: [w * 0.5, h * 0.5, w * 0.5 + 2.0, h * 0.5 + 2.0],
+        radii: [0.0; 4],
+        motion_props: [0.0; 4],
+    };
+
+    let noise_intensity = if budget.enable_quartz_finish {
+        0.014
+    } else {
+        0.0
+    };
+    let blur_mix = if budget.blur_passes > 0 { 0.14 } else { 0.0 };
+
+    let liquid_uniforms = LiquidFrameUniforms {
+        screen_size: [w, h],
+        smooth_factor: 1.0,
+        rect_count: 1,
+        surface_color: bg,
+        specular_color: [1.0, 1.0, 1.0, 0.0],
+        frame_borders: [0.0; 4],
+        frame_params: [0.0, 0.0, noise_intensity, blur_mix],
+        rects: gpu_rects,
+    };
+
+    let hit_scene = LiquidHitScene {
+        screen_w: w,
+        screen_h: h,
+        smooth_k: 0.0,
+        frame_enabled: false,
+        frame_borders: [0.0; 4],
+        frame_inner_radius: 0.0,
+        rects: Vec::new(),
+    };
+
+    AssembledShellFrame {
+        liquid_uniforms,
+        hit_scene,
+        draw_list,
+    }
+}
+
 /// Live DirectX 12 + DirectComposition multi-pass GPU compositor for a single monitor overlay.
 pub struct ShellCompositor {
     surface: wgpu::Surface<'static>,

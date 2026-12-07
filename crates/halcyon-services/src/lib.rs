@@ -18,6 +18,7 @@ pub mod news;
 pub mod notes;
 pub mod quick_share;
 pub mod timers;
+pub mod updater;
 pub mod wallhaven;
 pub mod weather;
 
@@ -39,6 +40,9 @@ pub use quick_share::{
     QUICK_SHARE_UDP_PORT,
 };
 pub use timers::{TimerCompletedEvent, TimerPresetKind, TimersController};
+pub use updater::{
+    is_newer_version, GithubReleaseUpdater, ReleaseAssetInfo, SemVer, UpdateCheckReport,
+};
 pub use wallhaven::{WallhavenCategoryFilter, WallhavenClient, WallhavenWallpaperEntry};
 pub use weather::{
     map_wmo_code, DailyForecastSlot, HourlyForecastSlot, WeatherClient, WeatherConditionKind,

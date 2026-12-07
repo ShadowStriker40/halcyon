@@ -4,7 +4,7 @@ type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-gpu
 files: 4
-loc: 801
+loc: 817
 ---
 
 # `halcyon-gpu` — Public API & Symbol Card
@@ -12,11 +12,11 @@ loc: 801
 > 6-mode Adaptive Multi-GPU & Power Governor (AutoHybrid, dGPU, iGPU, SplitHybrid, LowEndFeatherweight, Gaming, DC Battery) and 0-FPS idle pacer
 > **Internal Dependencies:** [[halcyon-config]]
 > **External Dependencies:** `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 4 files, 801 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 4 files, 817 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
-### `crates/halcyon-gpu/src/adapter.rs` (271 LOC)
+### `crates/halcyon-gpu/src/adapter.rs` (287 LOC)
 ```rust
 // L10
 pub enum GpuVendor {
@@ -74,13 +74,15 @@ pub const fn preferred_backends() -> wgpu::Backends {
 }
 // L83
 pub fn create_compositor_instance() -> wgpu::Instance
-// L102
+// L103
+pub fn create_hwnd_instance() -> wgpu::Instance
+// L118
 pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor>
-// L109
+// L125
 pub fn enumerate_adapters_on_instance(instance: &wgpu::Instance) -> Vec<GpuAdapterDescriptor>
-// L136
+// L152
 pub fn resolve_wgpu_adapter( instance: &wgpu::Instance, selection: &AdapterSelection, ) -> Option<wgpu::Adapter>
-// L157
+// L173
 pub fn select_adapters( catalog: &[GpuAdapterDescriptor], config: &GpuPowerConfig, forbid_dgpu_wakeup: bool, ) -> Result<AdapterSelection, GpuError>
 ```
 

@@ -3,8 +3,8 @@ title: "halcyon-win11 API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-win11
-files: 26
-loc: 8437
+files: 27
+loc: 9238
 ---
 
 # `halcyon-win11` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 8437
 > Safe Rust Win32/WinRT OS integration: Deep Cloak, Pure Shell, SHAppBarMessage workareas, HIGH_PRIORITY_CLASS boot, RestoreJournal, and Ctrl+Shift+Alt+R Panic Watchdog
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-theme]], [[halcyon-ui]]
 > **External Dependencies:** `chrono`, `image`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`, `wgpu`, `windows`, `windows-sys`
-> **Size:** 26 files, 8437 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 27 files, 9238 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -353,7 +353,7 @@ pub fn tick(&mut self, now: Instant) -> bool
 pub fn remaining(&self, now: Instant) -> Option<Duration>
 ```
 
-### `crates/halcyon-win11/src/lib.rs` (221 LOC)
+### `crates/halcyon-win11/src/lib.rs` (227 LOC)
 ```rust
 // L7
 pub mod app_indexer;
@@ -396,14 +396,16 @@ pub mod screen_capture;
 // L26
 pub mod shell_cloak;
 // L27
-pub mod system_toggles;
+pub mod studio_window;
 // L28
-pub mod touchpad;
+pub mod system_toggles;
 // L29
-pub mod windows_hello;
+pub mod touchpad;
 // L30
-pub mod wm_hooks;
+pub mod windows_hello;
 // L31
+pub mod wm_hooks;
+// L32
 pub mod workarea;
 ```
 
@@ -576,7 +578,7 @@ pub fn set_level(&mut self, level: f32) -> f32
 pub fn step(&mut self, delta: f32) -> f32
 ```
 
-### `crates/halcyon-win11/src/overlay_window.rs` (659 LOC)
+### `crates/halcyon-win11/src/overlay_window.rs` (668 LOC)
 ```rust
 // L26
 pub enum PointerButton {
@@ -618,7 +620,7 @@ pub enum ShellInputEvent {
   modifiers: ModifiersState,
   },
   // ... }
-// L95
+// L96
 pub struct OverlayWindow {
   hwnd_raw: usize,
   hinstance_raw: usize,
@@ -630,21 +632,21 @@ pub struct OverlayWindow {
   saved_foreground_hwnd: AtomicUsize,
   ctx_ptr: usize,
 }
-// L117
+// L118
 pub fn create( bounds: PixelRect, initial_scene: LiquidHitScene, ) -> Result<Arc<Self>, Win11Error>
-// L149
+// L150
 pub fn set_keyboard_interactive(&self, interactive: bool)
-// L196
+// L197
 pub fn update_hit_scene(&self, scene: LiquidHitScene)
-// L204
+// L205
 pub fn test_local_hit(&self, x: f32, y: f32) -> bool
-// L212
+// L213
 pub fn pump_events(&self) -> Vec<ShellInputEvent>
-// L238
+// L239
 pub fn bounds(&self) -> PixelRect
-// L244
+// L245
 pub fn dpi_scale(&self) -> f32
-// L250
+// L251
 pub const fn hwnd_id(&self) -> usize {
   self.hwnd_raw
 }
@@ -679,7 +681,7 @@ pub fn detect_foreground_workload() -> WorkloadState
 pub fn classify_rect_against_monitors( win_rect: PixelRect, monitors: &[crate::workarea::MonitorInfo], ) -> WorkloadState
 ```
 
-### `crates/halcyon-win11/src/priority_boot.rs` (147 LOC)
+### `crates/halcyon-win11/src/priority_boot.rs` (153 LOC)
 ```rust
 // L10
 pub const BOOT_TASK_NAME: &str = "HalcyonDesktopShellBoot";
@@ -689,7 +691,7 @@ pub fn configure_fast_boot_process(high_priority: bool) -> Result<(), Win11Error
 pub fn generate_boot_task_xml(shell_exe: &Path, args: &str) -> String
 // L90
 pub fn register_boot_task(shell_exe: &Path, args: &str) -> Result<(), Win11Error>
-// L129
+// L132
 pub fn unregister_boot_task() -> Result<(), Win11Error>
 ```
 
@@ -784,7 +786,77 @@ pub fn emergency_restore_windows_shell(journal: &RestoreJournal) -> Result<(), W
 pub fn launch_file_explorer_window() -> Result<(), Win11Error>
 ```
 
-### `crates/halcyon-win11/src/system_toggles.rs` (246 LOC)
+### `crates/halcyon-win11/src/studio_window.rs` (775 LOC)
+```rust
+// L20
+pub const STUDIO_WINDOW_CLASS: &str = "HalcyonStudioWnd";
+// L24
+pub enum StudioWindowEvent {
+  PointerMove {
+  x: f32,
+  y: f32,
+  },
+  PointerLeave,
+  PointerButton {
+  x: f32,
+  y: f32,
+  button: PointerButton,
+  pressed: bool,
+  modifiers: ModifiersState,
+  },
+  MouseWheel {
+  x: f32,
+  y: f32,
+  delta_y: f32,
+  },
+  KeyInput {
+  vk: u16,
+  pressed: bool,
+  modifiers: ModifiersState,
+  },
+  TextChar(char),
+  Resized {
+  // ... }
+// L67
+pub struct StudioWindow {
+  hwnd_raw: usize,
+  hinstance_raw: usize,
+  client_size: Arc<RwLock<(u32, u32)>>,
+  dpi_scale: Arc<RwLock<f32>>,
+  events: Arc<Mutex<VecDeque<StudioWindowEvent>>>,
+  ctx_ptr: usize,
+}
+// L85
+pub fn create( title: &str, logical_width: u32, logical_height: u32, ) -> Result<Arc<Self>, Win11Error>
+// L124
+pub fn sync_dwm_theme( &self, dark_mode: bool, caption_colorref: u32, text_colorref: u32, border_colorref: u32, )
+// L189
+pub fn pump_events(&self) -> Vec<StudioWindowEvent>
+// L215
+pub fn client_size(&self) -> (u32, u32)
+// L221
+pub fn dpi_scale(&self) -> f32
+// L227
+pub const fn hwnd_id(&self) -> usize {
+  self.hwnd_raw
+}
+// L281
+pub fn attach_parent_console_if_needed()
+// L304
+pub fn focus_existing_studio_window() -> bool
+// L335
+pub fn is_halcyon_shell_running() -> bool
+// L354
+pub fn request_halcyon_shell_stop() -> bool
+// L378
+pub fn spawn_halcyon_shell_daemon( shell_exe: &Path, portable: bool, lock_immediately: bool, ) -> Result<u32, Win11Error>
+// L409
+pub fn spawn_halcyon_studio_app(studio_exe: &Path, portable: bool) -> Result<u32, Win11Error>
+// L432
+pub fn is_boot_task_registered() -> bool
+```
+
+### `crates/halcyon-win11/src/system_toggles.rs` (251 LOC)
 ```rust
 // L13
 pub fn is_desktop_icons_visible() -> bool
@@ -816,7 +888,7 @@ pub fn elapsed_secs(&self) -> u32
 pub fn last_saved_path(&self) -> Option<&Path>
 // L178
 pub fn toggle_recording(&mut self, recordings_dir: &Path) -> bool
-// L222
+// L227
 pub fn stop_recording(&mut self)
 ```
 

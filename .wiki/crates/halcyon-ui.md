@@ -3,8 +3,8 @@ title: "halcyon-ui API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-ui
-files: 25
-loc: 18167
+files: 26
+loc: 22810
 ---
 
 # `halcyon-ui` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 18167
 > DX12 WGSL Liquid Quartz shaders (circular smin, Dual-Kawase blur, Bad Apple mask), interruptible spring physics, and SDF WM_NCHITTEST evaluator
 > **Internal Dependencies:** [[halcyon-audio]], [[halcyon-config]], [[halcyon-gpu]], [[halcyon-services]], [[halcyon-theme]]
 > **External Dependencies:** `ab_glyph`, `bytemuck`, `chrono`, `image`, `serde`, `thiserror`, `tracing`, `wgpu`
-> **Size:** 25 files, 18167 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 26 files, 22810 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -116,7 +116,7 @@ pub fn collect_hit_rect(&self, screen_w: f32, screen_h: f32, out: &mut Vec<HitRe
 pub fn emit_draw_primitives( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, sprites: &SpriteAtlas, palette: &HalcyonPalette, screen_w: f32, screen_h: f32,
 ```
 
-### `crates/halcyon-ui/src/bar.rs` (1425 LOC)
+### `crates/halcyon-ui/src/bar.rs` (1427 LOC)
 ```rust
 // L22
 pub enum BarZone {
@@ -263,10 +263,11 @@ pub enum BarAction {
   TriggerScreenCapture,
   MinimizeAllDesktop,
   OpenPopout(String),
+  OpenStudio,
   ConfigMutated(BarConfig),
   RequestPowerAction(PowerAction),
 }
-// L358
+// L359
 pub struct LaidOutWidget {
   pub id: String,
   pub kind: BarWidgetKind,
@@ -276,18 +277,18 @@ pub struct LaidOutWidget {
   pub w: f32,
   pub h: f32,
 }
-// L371
+// L372
 pub fn contains(&self, px: f32, py: f32) -> bool
-// L377
+// L378
 pub fn primary_center(&self, horizontal: bool) -> f32
-// L388
+// L389
 pub struct BarLayoutGeometry {
   pub bar_rect: [f32; 4],
   pub horizontal: bool,
   pub widgets: Vec<LaidOutWidget>,
   pub popout_rect: Option<[f32; 4]>,
 }
-// L397
+// L398
 pub struct BarDragSession {
   pub widget_id: String,
   pub pointer_x: f32,
@@ -296,7 +297,7 @@ pub struct BarDragSession {
   pub insert_before_id: Option<String>,
   pub indicator_rect: [f32; 4],
 }
-// L408
+// L409
 pub struct BarPopoutState {
   pub active_name: Option<String>,
   pub stays_open: bool,
@@ -304,7 +305,7 @@ pub struct BarPopoutState {
   pub close_deadline: Option<Instant>,
   pub open_spring: Spring1D,
 }
-// L430
+// L431
 pub struct BarState {
   pub edit_mode: bool,
   pub hovered_widget_id: Option<String>,
@@ -314,31 +315,31 @@ pub struct BarState {
   pub drag: Option<BarDragSession>,
   pub layout: BarLayoutGeometry,
 }
-// L449
+// L450
 pub fn new() -> Self
-// L462
+// L463
 pub fn tick(&mut self, dt_secs: f32, now: Instant, target_ws: u8) -> bool
-// L481
+// L482
 pub fn recompute_layout( &mut self, screen_w: f32, screen_h: f32, config: &BarConfig, islands_mode: bool, dpi_scale: f32, ctx: &BarTelemetryContext,
-// L681
+// L682
 pub fn handle_pointer_move(&mut self, px: f32, py: f32, now: Instant) -> bool
-// L732
+// L733
 pub fn begin_drag(&mut self, px: f32, py: f32) -> bool
-// L756
+// L757
 pub fn commit_drag(&mut self, config: &BarConfig) -> Option<BarAction>
-// L780
+// L781
 pub fn handle_left_click(&mut self, px: f32, py: f32) -> Option<BarAction>
-// L834
+// L836
 pub fn handle_wheel( &self, px: f32, py: f32, delta_y: f32, ctx: &BarTelemetryContext, ) -> Option<BarAction>
-// L856
+// L858
 pub fn collect_liquid_rects(&self, islands_mode: bool, out: &mut Vec<HitRect>)
-// L880
+// L882
 pub fn emit_draw_primitives( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, palette: &HalcyonPalette, budget: &RenderBudget, ctx: &BarTelemetryContext, dpi_scale: f32,
-// L1205
+// L1207
 pub fn move_widget_in_config( config: &mut BarConfig, widget_id: &str, target_zone: BarZone, before_id: Option<&str>, ) -> bool
 ```
 
-### `crates/halcyon-ui/src/compositor.rs` (1441 LOC)
+### `crates/halcyon-ui/src/compositor.rs` (1499 LOC)
 ```rust
 // L38
 pub enum CompositorError {
@@ -387,7 +388,9 @@ pub struct ShellDrawersFrame<'a> {
 pub fn build_shell_frame( screen_w: f32, screen_h: f32, dpi_scale: f32, config: &HalcyonConfig, palette: &HalcyonPalette, budget: &RenderBudget, bar: &BarState,
 // L136
 pub fn build_shell_frame_with_drawers( screen_w: f32, screen_h: f32, dpi_scale: f32, config: &HalcyonConfig, palette: &HalcyonPalette, budget: &RenderBudget, bar: &BarState,
-// L464
+// L465
+pub fn build_studio_frame( screen_w: f32, screen_h: f32, dpi_scale: f32, palette: &HalcyonPalette, budget: &RenderBudget, draw_list: UiDrawList, ) -> AssembledShellFrame
+// L522
 pub struct ShellCompositor {
   surface: wgpu::Surface<'static>,
   device: wgpu::Device,
@@ -414,21 +417,21 @@ pub struct ShellCompositor {
   ui_instance_capacity: usize,
   atlas_tex: wgpu::Texture,
   // ... }
-// L512
+// L570
 pub async fn new( instance: &wgpu::Instance, adapter: wgpu::Adapter, target: impl Into<wgpu::SurfaceTarget<'static>>, width: u32, height: u32, ) -> Result<Self, CompositorError>
-// L897
+// L955
 pub fn resize(&mut self, width: u32, height: u32)
-// L938
+// L996
 pub fn upload_wallpaper_backdrop(&mut self, width: u32, height: u32, rgba: &[u8])
-// L989
+// L1047
 pub fn update_bad_apple_mask( &mut self, active: bool, width: u32, height: u32, mask_r8: &[u8], video_ratio: f32, invert: bool,
-// L1039
+// L1097
 pub fn sync_glyph_atlas(&self, atlas: &mut GlyphAtlas)
-// L1067
+// L1125
 pub fn sync_sprite_atlas(&self, sprites: &mut SpriteAtlas)
-// L1095
+// L1153
 pub fn render_frame_with_sprites( &mut self, assembled: &AssembledShellFrame, atlas: &mut GlyphAtlas, sprites: &mut SpriteAtlas, budget: &RenderBudget, ) -> Result<(), CompositorError>
-// L1107
+// L1165
 pub fn render_frame( &mut self, assembled: &AssembledShellFrame, atlas: &mut GlyphAtlas, budget: &RenderBudget, ) -> Result<(), CompositorError>
 ```
 
@@ -939,7 +942,7 @@ pub fn evaluate_scene_sdf(scene: &LiquidHitScene, px: f32, py: f32) -> f32
 pub fn smin_circular(a: f32, b: f32, k: f32) -> f32
 ```
 
-### `crates/halcyon-ui/src/launcher.rs` (1434 LOC)
+### `crates/halcyon-ui/src/launcher.rs` (1441 LOC)
 ```rust
 // L26
 pub enum LauncherMode {
@@ -1002,6 +1005,7 @@ pub struct WallpaperCandidate {
 }
 // L100
 pub enum LauncherShellCommand {
+  OpenStudio,
   OpenDashboard,
   OpenTerminalTab,
   CycleGpuMode,
@@ -1017,7 +1021,7 @@ pub enum LauncherShellCommand {
   ReloadConfig,
   PanicRestore,
 }
-// L119
+// L120
 pub enum LauncherAction {
   LaunchAppTarget(String),
   ActivateWindow(usize),
@@ -1031,14 +1035,14 @@ pub enum LauncherAction {
   RunShellCommand(LauncherShellCommand),
   Close,
 }
-// L157
+// L158
 pub struct LauncherDataContext<'a> {
   pub apps: &'a [LauncherAppItem],
   pub clipboard: &'a [LauncherClipboardItem],
   pub wallpapers: &'a [WallpaperCandidate],
   pub windows: &'a [DockWindowSnapshot],
 }
-// L166
+// L167
 pub struct LauncherState {
   pub open: bool,
   pub detached: bool,
@@ -1054,43 +1058,43 @@ pub struct LauncherState {
   cached_wp_layout_btns: Vec<LayoutButtonRect>,
   cached_math: Option<MathEvalResult>,
 }
-// L191
+// L192
 pub fn new() -> Self
-// L211
+// L212
 pub const fn is_open(&self) -> bool {
   self.open
 }
-// L217
+// L218
 pub fn is_rendered(&self) -> bool
-// L223
+// L224
 pub fn open_mode(&mut self, mode: LauncherMode, now: Instant)
-// L241
+// L242
 pub fn toggle_or_dedup_open(&mut self, mode: LauncherMode, now: Instant)
-// L260
+// L261
 pub fn close(&mut self)
-// L266
+// L267
 pub fn push_char(&mut self, ch: char)
-// L276
+// L277
 pub fn handle_key_down( &mut self, vk: u16, ctrl: bool, clipboard_top: Option<&str>, ) -> Option<LauncherAction>
-// L386
+// L387
 pub fn tick_and_layout( &mut self, dt_secs: f32, screen_w: f32, screen_h: f32, dpi_scale: f32, config: &LauncherConfig, frame_border_px: f32,
-// L957
+// L964
 pub fn handle_pointer_move(&mut self, px: f32, py: f32) -> bool
-// L975
+// L982
 pub fn handle_wheel(&mut self, px: f32, py: f32, delta_y: f32) -> bool
-// L988
+// L995
 pub fn handle_left_click(&mut self, px: f32, py: f32, now: Instant) -> Option<LauncherAction>
-// L1027
+// L1034
 pub fn contains_point(&self, px: f32, py: f32) -> bool
-// L1033
+// L1040
 pub fn collect_liquid_rect(&self, dpi_scale: f32, out: &mut Vec<HitRect>)
-// L1057
+// L1064
 pub fn emit_draw_primitives( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, palette: &HalcyonPalette, budget: &RenderBudget, config: &LauncherConfig, dpi_scale: f32,
-// L1073
+// L1080
 pub fn emit_draw_primitives_with_sprites( &self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, sprites: Option<&SpriteAtlas>, palette: &HalcyonPalette, budget: &RenderBudget, config: &LauncherConfig,
 ```
 
-### `crates/halcyon-ui/src/lib.rs` (497 LOC)
+### `crates/halcyon-ui/src/lib.rs` (503 LOC)
 ```rust
 // L7
 pub mod area_picker;
@@ -1129,24 +1133,26 @@ pub mod spring;
 // L24
 pub mod sprite_atlas;
 // L25
+pub mod studio_view;
+// L26
 pub mod utilities;
-// L66
-pub const LIQUID_FRAME_WGSL: &str = include_str!("shaders/liquid_frame.wgsl");
-// L69
-pub const KAWASE_BLUR_WGSL: &str = include_str!("shaders/kawase_blur.wgsl");
 // L72
-pub const BADAPPLE_MASK_WGSL: &str = include_str!("shaders/badapple_mask.wgsl");
+pub const LIQUID_FRAME_WGSL: &str = include_str!("shaders/liquid_frame.wgsl");
 // L75
-pub const UI_PRIMITIVES_WGSL: &str = include_str!("shaders/ui_primitives.wgsl");
+pub const KAWASE_BLUR_WGSL: &str = include_str!("shaders/kawase_blur.wgsl");
 // L78
+pub const BADAPPLE_MASK_WGSL: &str = include_str!("shaders/badapple_mask.wgsl");
+// L81
+pub const UI_PRIMITIVES_WGSL: &str = include_str!("shaders/ui_primitives.wgsl");
+// L84
 pub const M3_SHAPES_WGSL: &str = include_str!("shaders/m3_shapes.wgsl");
-// L83
+// L89
 pub struct LiquidRectUniform {
   pub center_half: [f32; 4],
   pub radii: [f32; 4],
   pub motion_props: [f32; 4],
 }
-// L92
+// L98
 pub struct LiquidFrameUniforms {
   pub screen_size: [f32; 2],
   pub smooth_factor: f32,
@@ -1712,6 +1718,206 @@ pub fn load_png_file(&mut self, key: impl Into<String>, path: &Path) -> Option<[
 pub fn load_shimeji_sprites(&mut self, shimeji_dir: &Path) -> usize
 // L262
 pub fn load_dino_sprites(&mut self, dino_dir: &Path) -> usize
+```
+
+### `crates/halcyon-ui/src/studio_view.rs` (4570 LOC)
+```rust
+// L33
+pub enum StudioCategory {
+  Appearance,
+  GpuAndPower,
+  DesktopAndTiling,
+  BarAndDock,
+  DrawersAndOsd,
+  NetworkAndAudio,
+  AiAndUtilities,
+  ShortcutsAndTouchpad,
+  SystemAndUpdates,
+}
+// L47
+pub const ALL: &'static [Self] = &[
+// L61
+pub const fn slug(self) -> &'static str {
+  match self {
+  Self::Appearance => "appearance",
+  Self::GpuAndPower => "gpu-power",
+  Self::DesktopAndTiling => "desktop-tiling",
+  Self::BarAndDock => "bar-dock",
+  Self::DrawersAndOsd => "drawers-osd",
+  Self::NetworkAndAudio => "network-audio",
+  Self::AiAndUtilities => "ai-utilities",
+  Self::ShortcutsAndTouchpad => "shortcuts-touchpad",
+  Self::SystemAndUpdates => "system-updates",
+  }
+}
+// L77
+pub fn from_slug(raw: &str) -> Self
+// L93
+pub const fn label(self) -> &'static str {
+  match self {
+  Self::Appearance => "Appearance",
+  Self::GpuAndPower => "GPU & Power",
+  Self::DesktopAndTiling => "Desktop & Tiling",
+  Self::BarAndDock => "Bar & Dock",
+  Self::DrawersAndOsd => "Drawers & OSD",
+  Self::NetworkAndAudio => "Network & Audio",
+  Self::AiAndUtilities => "AI & Utilities",
+  Self::ShortcutsAndTouchpad => "Shortcuts & Touchpad",
+  Self::SystemAndUpdates => "System & Updates",
+  }
+}
+// L109
+pub const fn subtitle(self) -> &'static str {
+  match self {
+  Self::Appearance => "14 Studio Themes, Liquid Quartz Glass & Expressive Motion",
+  Self::GpuAndPower => "6-Mode Multi-GPU Governor, Gaming Auto-Suspend & 0-FPS Idle",
+  Self::DesktopAndTiling => "Hybrid Tiling WM, Depth Clock, Floating Lyrics & Shimeji",
+  Self::BarAndDock => "4-Edge 30-Widget Bar & Raised-Cosine Magnifying macOS Dock",
+  Self::DrawersAndOsd => "Command Launcher, 7-Tab Dashboard, Overview & 6 OSD Styles",
+  Self::NetworkAndAudio => "WASAPI Loopback Spectrum, Tactile SFX & LAN Quick Share",
+  Self::AiAndUtilities => "Ollama/Cloud AI, WinRT Alerts, Recorder & Windows Hello Lock",
+  Self::ShortcutsAndTouchpad => "Global WH_KEYBOARD_LL Chords & 3/4-Finger Touchpad",
+  Self::SystemAndUpdates => "Deep Cloak / Pure Shell, Boot Task, Slop Audit & Updater",
+  }
+}
+// L125
+pub const fn icon(self) -> VectorIcon {
+  match self {
+  Self::Appearance => VectorIcon::Palette,
+  Self::GpuAndPower => VectorIcon::Gpu,
+  Self::DesktopAndTiling => VectorIcon::LayoutTiling,
+  Self::BarAndDock => VectorIcon::ShowDesktopStrip,
+  Self::DrawersAndOsd => VectorIcon::Brightness,
+  Self::NetworkAndAudio => VectorIcon::VolumeHigh,
+  Self::AiAndUtilities => VectorIcon::RobotAi,
+  Self::ShortcutsAndTouchpad => VectorIcon::Shortcuts,
+  Self::SystemAndUpdates => VectorIcon::Download,
+  }
+}
+// L141
+pub const fn index(self) -> usize {
+  match self {
+  Self::Appearance => 0,
+  Self::GpuAndPower => 1,
+  Self::DesktopAndTiling => 2,
+  Self::BarAndDock => 3,
+  Self::DrawersAndOsd => 4,
+  Self::NetworkAndAudio => 5,
+  Self::AiAndUtilities => 6,
+  Self::ShortcutsAndTouchpad => 7,
+  Self::SystemAndUpdates => 8,
+  }
+}
+// L158
+pub enum StudioPreviewSurface {
+  DesktopShell,
+  LauncherOverlay,
+  OsdStyles,
+  LockScreen3Col,
+}
+// L166
+pub const ALL: &'static [Self] = &[
+// L174
+pub const fn label(self) -> &'static str {
+  match self {
+  Self::DesktopShell => "Desktop",
+  Self::LauncherOverlay => "Launcher",
+  Self::OsdStyles => "OSD",
+  Self::LockScreen3Col => "Lock",
+  }
+}
+// L186
+pub struct SlopAuditCheck {
+  pub id: String,
+  pub label: String,
+  pub passed: bool,
+  pub detail: String,
+}
+// L195
+pub struct SlopAuditReport {
+  pub slop_score: u8,
+  pub total_checks: u8,
+  pub wcag_aa_verified: bool,
+  pub ink_contrast_ratio: f32,
+  pub muted_contrast_ratio: f32,
+  pub primary_contrast_ratio: f32,
+  pub secondary_contrast_ratio: f32,
+  pub checks: Vec<SlopAuditCheck>,
+}
+// L208
+pub fn run_design_slop_audit(palette: &HalcyonPalette, config: &HalcyonConfig) -> SlopAuditReport
+// L305
+pub struct StudioRuntimeContext<'a> {
+  pub version: &'a str,
+  pub portable: bool,
+  pub config_path_display: &'a str,
+  pub shell_running: bool,
+  pub boot_task_registered: bool,
+  pub present_gpu_name: &'a str,
+  pub adapter_count: usize,
+  pub power_source: PowerSource,
+  pub budget: &'a RenderBudget,
+  pub windows_hello_label: &'a str,
+  pub update_report: Option<&'a UpdateCheckReport>,
+  pub update_checking: bool,
+  pub status_toast: Option<&'a str>,
+  pub slop_audit: &'a SlopAuditReport,
+}
+// L324
+pub enum StudioAction {
+  ToggleMasterSwitch,
+  TriggerPanicRestore,
+  ConfigChanged(Box<HalcyonConfig>),
+  ToggleBootTask(bool),
+  ToggleDesktopIcons(bool),
+  CheckForUpdates,
+  OpenReleaseUrl(String),
+  OpenConfigFolder,
+  OpenSystemUri(String),
+  TestLockScreenNow,
+  CopyDiagnosticsJson,
+  ResetFactoryDefaults,
+}
+// L568
+pub struct StudioUiState {
+  pub active_category: StudioCategory,
+  pub category_pill_y: Spring1D,
+  pub search_focused: bool,
+  pub search_query: String,
+  pub scroll_offset: f32,
+  pub scroll_target: f32,
+  pub max_scroll: f32,
+  pub preview_mode: StudioPreviewSurface,
+  pub preview_clock: f32,
+  pub pointer_x: f32,
+  pub pointer_y: f32,
+  pub hovered_hit_index: Option<usize>,
+  active_slider_drag: Option<(SliderId, f32, f32)>,
+  recording_shortcut: Option<ShortcutSlot>,
+  hits: Vec<HitItem>,
+  center_pane_rect: [f32; 4],
+  mini_viewport_rect: [f32; 4],
+}
+// L597
+pub fn new(initial_category: StudioCategory) -> Self
+// L621
+pub fn from_last_category(slug: &str) -> Self
+// L626
+pub fn tick(&mut self, dt_secs: f32, cfg: &HalcyonConfig) -> bool
+// L655
+pub fn handle_pointer_move( &mut self, px: f32, py: f32, cfg: &HalcyonConfig, ) -> (bool, Option<StudioAction>)
+// L686
+pub fn handle_wheel(&mut self, px: f32, py: f32, delta_y: f32) -> bool
+// L695
+pub fn handle_left_down( &mut self, px: f32, py: f32, cfg: &HalcyonConfig, ctx: &StudioRuntimeContext<'_>, ) -> (bool, Option<StudioAction>)
+// L851
+pub fn handle_left_up(&mut self) -> bool
+// L856
+pub fn handle_text_char(&mut self, ch: char) -> bool
+// L874
+pub fn handle_key_down( &mut self, vk: u16, ctrl: bool, shift: bool, alt: bool, win: bool, cfg: &HalcyonConfig,
+// L957
+pub fn emit_draw_primitives( &mut self, draw: &mut UiDrawList, atlas: &mut GlyphAtlas, sprites: &SpriteAtlas, palette: &HalcyonPalette, cfg: &HalcyonConfig, ctx: &StudioRuntimeContext<'_>,
 ```
 
 ### `crates/halcyon-ui/src/utilities.rs` (890 LOC)

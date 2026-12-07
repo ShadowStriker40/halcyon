@@ -83,7 +83,7 @@ jobs:
             }
           }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          makensis /DVERSION=0.1.0 installer/halcyon.nsi
+          makensis /DVERSION=1.0.0 installer/halcyon.nsi
           if ($LASTEXITCODE -ne 0) {
             throw "makensis failed with exit code $LASTEXITCODE"
           }

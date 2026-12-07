@@ -24,6 +24,7 @@ pub mod priority_boot;
 pub mod restore_journal;
 pub mod screen_capture;
 pub mod shell_cloak;
+pub mod studio_window;
 pub mod system_toggles;
 pub mod touchpad;
 pub mod windows_hello;
@@ -73,6 +74,11 @@ pub use screen_capture::{
 pub use shell_cloak::{
     emergency_restore_windows_shell, engage_takeover, launch_file_explorer_window,
     validate_pure_shell_binary, ShellTakeoverReport,
+};
+pub use studio_window::{
+    attach_parent_console_if_needed, focus_existing_studio_window, is_boot_task_registered,
+    is_halcyon_shell_running, request_halcyon_shell_stop, spawn_halcyon_shell_daemon,
+    spawn_halcyon_studio_app, StudioWindow, StudioWindowEvent, STUDIO_WINDOW_CLASS,
 };
 pub use system_toggles::{
     is_desktop_icons_visible, open_windows_quick_setting_uri, set_desktop_icons_visible,

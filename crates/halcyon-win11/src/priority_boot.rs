@@ -93,6 +93,8 @@ pub fn register_boot_task(shell_exe: &Path, args: &str) -> Result<(), Win11Error
     }
     #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let xml = generate_boot_task_xml(shell_exe, args);
         let xml_path = std::env::temp_dir().join("halcyon-boot-task.xml");
         std::fs::write(&xml_path, xml).map_err(|source| Win11Error::JournalIo {
@@ -108,6 +110,7 @@ pub fn register_boot_task(shell_exe: &Path, args: &str) -> Result<(), Win11Error
                 &xml_path.to_string_lossy(),
                 "/F",
             ])
+            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .map_err(|err| Win11Error::CommandFailed {
                 program: "schtasks.exe".to_string(),
@@ -129,8 +132,11 @@ pub fn register_boot_task(shell_exe: &Path, args: &str) -> Result<(), Win11Error
 pub fn unregister_boot_task() -> Result<(), Win11Error> {
     #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let _ = std::process::Command::new("schtasks.exe")
             .args(["/Delete", "/TN", BOOT_TASK_NAME, "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
             .output();
     }
     Ok(())

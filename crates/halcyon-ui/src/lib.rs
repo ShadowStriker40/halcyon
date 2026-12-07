@@ -22,6 +22,7 @@ pub mod shimeji;
 pub mod sidebar;
 pub mod spring;
 pub mod sprite_atlas;
+pub mod studio_view;
 pub mod utilities;
 
 use bytemuck::{Pod, Zeroable};
@@ -32,8 +33,9 @@ pub use bar::{
     BarTelemetryContext, BarWidgetKind, BarZone, LaidOutWidget, PowerAction, StatusIconKind,
 };
 pub use compositor::{
-    build_shell_frame, build_shell_frame_with_drawers, AssembledShellFrame, CompositorError,
-    ShellCompositor, ShellDrawersFrame, Wave4OverlaysFrame, Wave5DesktopAndLockFrame,
+    build_shell_frame, build_shell_frame_with_drawers, build_studio_frame, AssembledShellFrame,
+    CompositorError, ShellCompositor, ShellDrawersFrame, Wave4OverlaysFrame,
+    Wave5DesktopAndLockFrame,
 };
 pub use dashboard::{
     DashboardAction, DashboardDataContext, DashboardState, DashboardTab, DashboardTerminalRow,
@@ -60,6 +62,10 @@ pub use shimeji::{ShimejiArenaState, ShimejiBehavior};
 pub use sidebar::{SidebarAction, SidebarDataContext, SidebarState, SidebarTab};
 pub use spring::Spring1D;
 pub use sprite_atlas::{SpriteAtlas, SPRITE_ATLAS_DIM};
+pub use studio_view::{
+    run_design_slop_audit, SlopAuditCheck, SlopAuditReport, StudioAction, StudioCategory,
+    StudioPreviewSurface, StudioRuntimeContext, StudioUiState,
+};
 pub use utilities::{UtilitiesAction, UtilitiesDataContext, UtilitiesState};
 
 /// Embedded WGSL source for the Liquid Quartz screen frame & extruding drawer SDF shader.

@@ -1,6 +1,7 @@
 //! `halcyon-shell` (`halcyon-shell.exe`) — High-priority Windows 11 DX12 DirectComposition desktop shell daemon.
 
 #![deny(unsafe_code)]
+#![cfg_attr(not(test), windows_subsystem = "windows")]
 
 use std::collections::BTreeSet;
 use std::net::SocketAddr;
@@ -26,10 +27,11 @@ use halcyon_gpu::{
 };
 use halcyon_services::{
     lyric_window_at, AiAssistantClient, AiAssistantResponse, AiChatMessage, AiMessageRole,
-    AiShellToolCall, DndHoldRegistry, LrclibClient, LyricsTrackKey, NewsArticleItem,
-    NewsFeedClient, NotesStore, PendingToolConsent, QuickShareService, ResolvedTrackLyrics,
-    SyncedLyricLine, TimersController, WallhavenCategoryFilter, WallhavenClient,
-    WallhavenWallpaperEntry, WeatherClient, WeatherForecastSnapshot,
+    AiShellToolCall, DndHoldRegistry, GithubReleaseUpdater, LrclibClient, LyricsTrackKey,
+    NewsArticleItem, NewsFeedClient, NotesStore, PendingToolConsent, QuickShareService,
+    ResolvedTrackLyrics, SyncedLyricLine, TimersController, UpdateCheckReport,
+    WallhavenCategoryFilter, WallhavenClient, WallhavenWallpaperEntry, WeatherClient,
+    WeatherForecastSnapshot,
 };
 use halcyon_theme::{builtin_preset, extract_seeds_from_file, HalcyonPalette};
 use halcyon_ui::{
@@ -47,17 +49,17 @@ use halcyon_ui::{
 };
 use halcyon_win11::{
     activate_or_toggle_window, apply_desktop_wallpaper, apply_primary_workarea,
-    apply_window_geometries_batch, capture_monitor_rgba, compute_halcyon_workarea,
-    configure_fast_boot_process, detect_foreground_workload, discover_installed_apps,
-    discover_local_wallpapers, emergency_restore_windows_shell, engage_takeover,
-    enumerate_detailed_windows, enumerate_monitors, execute_session_power_op,
+    apply_window_geometries_batch, attach_parent_console_if_needed, capture_monitor_rgba,
+    compute_halcyon_workarea, configure_fast_boot_process, detect_foreground_workload,
+    discover_installed_apps, discover_local_wallpapers, emergency_restore_windows_shell,
+    engage_takeover, enumerate_detailed_windows, enumerate_monitors, execute_session_power_op,
     inspect_manageable_window, is_desktop_icons_visible, launch_shell_target,
     launch_visual_lens_with_capture, minimize_all_windows, open_windows_quick_setting_uri,
     perform_window_control, query_keyboard_lock_status, query_power_source,
     query_system_uptime_compact, query_user_idle_seconds, recognize_text_winrt_ocr,
     rgb_to_colorref, save_screenshot_and_copy, set_desktop_icons_visible,
-    set_window_workspace_cloaked, sync_window_dwm_chrome, CapturedFrameRgba,
-    ClipboardHistoryManager, ConPtyTerminalSession, DisplayBrightnessController,
+    set_window_workspace_cloaked, spawn_halcyon_studio_app, sync_window_dwm_chrome,
+    CapturedFrameRgba, ClipboardHistoryManager, ConPtyTerminalSession, DisplayBrightnessController,
     DwmThumbnailManager, DwmThumbnailSlot, GlobalHotkeyAction, GlobalInputHook, GsmtcMediaBridge,
     HelloAvailability, HelloVerifyOutcome, KeepAwakeController, MediaTransportCommand,
     NativeOsdSuppressor, NotificationAccessState, OverlayWindow, PanicWatchdog, PixelRect,
@@ -136,6 +138,7 @@ enum AsyncServiceEvent {
     QuickShareSent(Result<String, String>),
     LyricsResolved(Option<ResolvedTrackLyrics>),
     OcrCompleted(Result<String, String>),
+    UpdateChecked(UpdateCheckReport),
 }
 
 fn discover_asset_subdir(exe_dir: Option<&Path>, sub: &str) -> Option<PathBuf> {
@@ -436,6 +439,7 @@ fn sync_wm_os_state(
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    attach_parent_console_if_needed();
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -720,6 +724,23 @@ async fn main() -> Result<()> {
     if cfg.sidebar.enable_news_tab {
         spawn_news_fetch(news_client.clone(), svc_tx.clone());
     }
+    if cfg.general.check_github_updates {
+        let tx = svc_tx.clone();
+        tokio::spawn(async move {
+            let updater = GithubReleaseUpdater::new();
+            if let Ok(report) = updater
+                .check_latest(
+                    GithubReleaseUpdater::DEFAULT_REPO,
+                    env!("CARGO_PKG_VERSION"),
+                )
+                .await
+            {
+                let _ = tx.send(AsyncServiceEvent::UpdateChecked(report));
+            }
+        });
+    }
+    let (cfg_watch_tx, cfg_watch_rx) = std::sync::mpsc::channel::<HalcyonConfig>();
+    let _cfg_watcher = store.start_watcher(cfg_watch_tx).ok();
 
     let downloads_dir = std::env::var("USERPROFILE")
         .map(|p| PathBuf::from(p).join("Downloads").join("HalcyonQuickShare"))
@@ -949,6 +970,134 @@ async fn main() -> Result<()> {
                     }
                     frame_pacer.mark_dirty();
                 }
+                AsyncServiceEvent::UpdateChecked(report) => {
+                    bar_ctx.update_available = report.update_available;
+                    if report.update_available {
+                        let n = notif_bridge.push_local(
+                            "Halcyon Update",
+                            format!("{} Available", report.tag_name),
+                            report.release_notes_excerpt,
+                            false,
+                        );
+                        sidebar_state.show_toast(n, dnd_holds.is_quiet(), &cfg.notifications, now);
+                    }
+                    frame_pacer.mark_dirty();
+                }
+            }
+        }
+
+        // 0.15. Live hot-reload from Halcyon Studio (`halcyon.exe`) or external config.toml edits.
+        let mut latest_reloaded: Option<HalcyonConfig> = None;
+        while let Ok(next_cfg) = cfg_watch_rx.try_recv() {
+            latest_reloaded = Some(next_cfg);
+        }
+        if let Some(next_cfg) = latest_reloaded {
+            if !next_cfg.general.master_enabled {
+                info!("Master switch disabled in config.toml — restoring stock Windows 11 cleanly");
+                running.store(false, Ordering::SeqCst);
+            } else {
+                let theme_changed = next_cfg.appearance.active_scheme
+                    != cfg.appearance.active_scheme
+                    || next_cfg.appearance.dark_mode != cfg.appearance.dark_mode
+                    || next_cfg.appearance.adaptive_wallpaper_chroma
+                        != cfg.appearance.adaptive_wallpaper_chroma;
+                let workarea_changed = next_cfg.bar.edge != cfg.bar.edge
+                    || (next_cfg.bar.thickness_px - cfg.bar.thickness_px).abs() > 0.5
+                    || next_cfg.frame.enabled != cfg.frame.enabled
+                    || (next_cfg.frame.thickness_px - cfg.frame.thickness_px).abs() > 0.5;
+                let wm_changed = next_cfg.window_manager.default_layout
+                    != cfg.window_manager.default_layout
+                    || (next_cfg.window_manager.inner_gap_px - cfg.window_manager.inner_gap_px)
+                        .abs()
+                        > 0.5
+                    || (next_cfg.window_manager.outer_gap_px - cfg.window_manager.outer_gap_px)
+                        .abs()
+                        > 0.5;
+                let audio_changed = next_cfg.audio.visualizer_bars != cfg.audio.visualizer_bars
+                    || (next_cfg.audio.visualizer_sensitivity - cfg.audio.visualizer_sensitivity)
+                        .abs()
+                        > 0.01
+                    || (next_cfg.audio.visualizer_gravity - cfg.audio.visualizer_gravity).abs()
+                        > 0.01;
+                let osd_style_changed = next_cfg.osd.style != cfg.osd.style;
+
+                if theme_changed {
+                    palette = builtin_preset(
+                        &next_cfg.appearance.active_scheme,
+                        next_cfg.appearance.dark_mode,
+                    );
+                    if next_cfg.appearance.adaptive_wallpaper_chroma {
+                        if let Some(wp) = next_cfg.background.active_wallpaper.as_deref() {
+                            if let Ok(seeds) = extract_seeds_from_file(wp) {
+                                palette = HalcyonPalette::from_seeds(
+                                    "Wallpaper Adaptive",
+                                    seeds,
+                                    next_cfg.appearance.dark_mode,
+                                );
+                            }
+                        }
+                    }
+                    wallpaper_candidates = build_wallpaper_candidates(
+                        next_cfg.paths.wallpapers_dir.as_deref(),
+                        &palette,
+                    );
+                }
+                governor.set_config(next_cfg.gpu_power.clone());
+                quick_share.set_enabled(next_cfg.utilities.quick_share_enabled);
+                if next_cfg.notifications.user_dnd {
+                    dnd_holds.acquire("user");
+                } else {
+                    dnd_holds.release("user");
+                }
+                if audio_changed {
+                    audio_bridge.reconfigure_spectrum(
+                        next_cfg.audio.visualizer_bars,
+                        next_cfg.audio.visualizer_sensitivity,
+                        next_cfg.audio.visualizer_gravity,
+                    );
+                }
+                if workarea_changed {
+                    if let Some(primary) = &primary_monitor {
+                        let wa = compute_halcyon_workarea(
+                            primary,
+                            &next_cfg.frame,
+                            &next_cfg.bar,
+                            overlay.dpi_scale(),
+                        );
+                        active_workarea = wa;
+                        let _ = apply_primary_workarea(wa);
+                    }
+                }
+                if wm_changed {
+                    active_layout_mode = next_cfg.window_manager.default_layout;
+                    wm.set_active_layout(active_layout_mode);
+                    wm.set_gaps(
+                        next_cfg.window_manager.inner_gap_px as i32,
+                        next_cfg.window_manager.outer_gap_px as i32,
+                    );
+                    sync_wm_os_state(
+                        &wm,
+                        active_workarea,
+                        &palette,
+                        &next_cfg,
+                        &mut halcyon_cloaked_hwnds,
+                        &mut last_bordered_hwnd,
+                        &journal,
+                    );
+                }
+                if osd_style_changed {
+                    osd_state.trigger(
+                        OsdChannel::MasterVolume,
+                        0.72,
+                        false,
+                        "OSD Style Updated",
+                        format!("{:?}", next_cfg.osd.style),
+                        &next_cfg.osd,
+                        now,
+                    );
+                }
+                cfg = next_cfg;
+                frame_pacer.mark_dirty();
             }
         }
 
@@ -2079,6 +2228,12 @@ async fn main() -> Result<()> {
                                 }
                                 _ => {}
                             },
+                            BarAction::OpenStudio => {
+                                let studio_exe = exe_dir
+                                    .map(|d| d.join("halcyon.exe"))
+                                    .unwrap_or_else(|| PathBuf::from("halcyon.exe"));
+                                let _ = spawn_halcyon_studio_app(&studio_exe, paths.portable);
+                            }
                             BarAction::ConfigMutated(new_bar) => {
                                 cfg.bar = new_bar;
                                 let _ = store.save(cfg.clone());
@@ -2252,6 +2407,9 @@ async fn main() -> Result<()> {
                     }
                     wallpaper_player.mark_gpu_dirty();
                     frame_pacer.mark_dirty();
+                }
+                ShellInputEvent::CloseRequested => {
+                    running.store(false, Ordering::SeqCst);
                 }
                 ShellInputEvent::DisplayTopologyChanged | ShellInputEvent::PointerButton { .. } => {
                     frame_pacer.mark_dirty();
@@ -3383,6 +3541,13 @@ fn handle_launcher_action(
             let _ = store.save(cfg.clone());
         }
         LauncherAction::RunShellCommand(cmd) => match cmd {
+            LauncherShellCommand::OpenStudio => {
+                let studio_exe = std::env::current_exe()
+                    .ok()
+                    .and_then(|p| p.parent().map(|d| d.join("halcyon.exe")))
+                    .unwrap_or_else(|| PathBuf::from("halcyon.exe"));
+                let _ = spawn_halcyon_studio_app(&studio_exe, store.paths().portable);
+            }
             LauncherShellCommand::OpenDashboard => dashboard.open_tab(DashboardTab::Dash),
             LauncherShellCommand::OpenTerminalTab => dashboard.open_tab(DashboardTab::Terminal),
             LauncherShellCommand::RegionScreenshot => {

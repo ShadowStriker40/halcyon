@@ -184,23 +184,28 @@ impl ScreenRecorderController {
         let stamp = Local::now().format("%Y%m%d-%H%M%S");
         let output = recordings_dir.join(format!("Halcyon-Capture-{stamp}.mp4"));
 
-        let spawn_res = Command::new("ffmpeg")
-            .args([
-                "-y",
-                "-f",
-                "gdigrab",
-                "-framerate",
-                &self.fps.to_string(),
-                "-i",
-                "desktop",
-                "-pix_fmt",
-                "yuv420p",
-            ])
-            .arg(&output)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn();
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args([
+            "-y",
+            "-f",
+            "gdigrab",
+            "-framerate",
+            &self.fps.to_string(),
+            "-i",
+            "desktop",
+            "-pix_fmt",
+            "yuv420p",
+        ])
+        .arg(&output)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
+        let spawn_res = cmd.spawn();
 
         match spawn_res {
             Ok(child) => {

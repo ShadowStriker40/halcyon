@@ -97,6 +97,22 @@ pub fn create_compositor_instance() -> wgpu::Instance {
     wgpu::Instance::new(&desc)
 }
 
+/// Creates a `wgpu::Instance` configured for standard Windows 11 overlapped HWND swapchains
+/// (`Dx12SwapchainKind::DxgiFromHwnd`), used by resizable desktop apps such as Halcyon Studio (`halcyon.exe`).
+#[must_use]
+pub fn create_hwnd_instance() -> wgpu::Instance {
+    let backends = preferred_backends();
+    let desc = wgpu::InstanceDescriptor {
+        backends,
+        backend_options: wgpu::BackendOptions {
+            dx12: wgpu::Dx12BackendOptions::default(),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    wgpu::Instance::new(&desc)
+}
+
 /// Enumerates all DX12/compatible `wgpu` adapters on the host machine.
 #[must_use]
 pub fn enumerate_system_adapters() -> Vec<GpuAdapterDescriptor> {

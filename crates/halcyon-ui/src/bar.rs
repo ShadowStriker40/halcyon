@@ -349,6 +349,7 @@ pub enum BarAction {
     TriggerScreenCapture,
     MinimizeAllDesktop,
     OpenPopout(String),
+    OpenStudio,
     ConfigMutated(BarConfig),
     RequestPowerAction(PowerAction),
 }
@@ -790,6 +791,7 @@ impl BarState {
             BarWidgetKind::GpuModePill => Some(BarAction::CycleGpuMode),
             BarWidgetKind::KeepAwake => Some(BarAction::ToggleKeepAwake),
             BarWidgetKind::NotificationsIndicator => Some(BarAction::ToggleSidebar),
+            BarWidgetKind::UpdateIndicator => Some(BarAction::OpenStudio),
             BarWidgetKind::ScreenCapture => Some(BarAction::TriggerScreenCapture),
             BarWidgetKind::ShowDesktop => Some(BarAction::MinimizeAllDesktop),
             BarWidgetKind::Workspaces => {

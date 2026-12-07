@@ -77,6 +77,7 @@ pub enum ShellInputEvent {
         new_bounds: PixelRect,
     },
     DisplayTopologyChanged,
+    CloseRequested,
 }
 
 #[cfg(windows)]
@@ -318,9 +319,10 @@ fn create_win32_overlay(
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, RegisterClassExW, SetWindowLongPtrW, SetWindowPos, GWLP_USERDATA,
-        HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW, WNDCLASSEXW, WS_EX_NOACTIVATE,
-        WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+        CreateWindowExW, LoadCursorW, RegisterClassExW, SetWindowLongPtrW, SetWindowPos,
+        GWLP_USERDATA, HWND_TOPMOST, IDC_ARROW, SWP_NOACTIVATE, SWP_SHOWWINDOW, WNDCLASSEXW,
+        WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+        WS_VISIBLE,
     };
 
     static REGISTER_ONCE: Once = Once::new();
@@ -337,6 +339,7 @@ fn create_win32_overlay(
             wc.cbSize = size_of::<WNDCLASSEXW>() as u32;
             wc.lpfnWndProc = Some(overlay_wnd_proc);
             wc.hInstance = hinstance;
+            wc.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
             wc.lpszClassName = class_name.as_ptr();
             let atom = RegisterClassExW(&wc);
             if atom == 0 {
@@ -452,9 +455,9 @@ unsafe extern "system" fn overlay_wnd_proc(
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         DefWindowProcW, GetWindowLongPtrW, GWLP_USERDATA, HTCLIENT, HTTRANSPARENT, WM_CHAR,
-        WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
-        WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST,
-        WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+        WM_CLOSE, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN,
+        WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+        WM_NCHITTEST, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
     };
     const WM_INPUT_MSG: u32 = 0x00FF;
     const WM_POWERBROADCAST_MSG: u32 = 0x0218;
@@ -652,6 +655,12 @@ unsafe extern "system" fn overlay_wnd_proc(
                 }
             }
             DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_CLOSE => {
+            if let Ok(mut q) = ctx.events.lock() {
+                q.push_back(ShellInputEvent::CloseRequested);
+            }
+            0
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }

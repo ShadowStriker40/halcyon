@@ -3,8 +3,8 @@ title: "halcyon-services API Card"
 type: crate-api
 generated_by: scripts/sync-cortex.mjs
 crate: halcyon-services
-files: 13
-loc: 4257
+files: 14
+loc: 4612
 ---
 
 # `halcyon-services` — Public API & Symbol Card
@@ -12,7 +12,7 @@ loc: 4257
 > Typed async service models for Weather, synced LRC Lyrics, Notifications, Media, AI Assistant tool-calls, Quick Share, and Hardware Telemetry
 > **Internal Dependencies:** None (leaf crate)
 > **External Dependencies:** `chrono`, `reqwest`, `serde`, `serde_json`, `tempfile`, `thiserror`, `tracing`
-> **Size:** 13 files, 4257 LOC | Back to [[CODE_GRAPH]] & [[index]]
+> **Size:** 14 files, 4612 LOC | Back to [[CODE_GRAPH]] & [[index]]
 
 ## File & Public Symbol Inventory
 
@@ -133,7 +133,7 @@ pub enum ServiceError {
 pub fn fuzzy_score(query: &str, candidate: &str) -> Option<i32>
 ```
 
-### `crates/halcyon-services/src/lib.rs` (212 LOC)
+### `crates/halcyon-services/src/lib.rs` (216 LOC)
 ```rust
 // L11
 pub mod ai_client;
@@ -156,24 +156,26 @@ pub mod quick_share;
 // L20
 pub mod timers;
 // L21
-pub mod wallhaven;
+pub mod updater;
 // L22
+pub mod wallhaven;
+// L23
 pub mod weather;
-// L50
+// L54
 pub struct DndHoldRegistry {
   holds: BTreeSet<String>,
 }
-// L56
+// L60
 pub fn acquire(&mut self, holder: impl Into<String>)
-// L61
+// L65
 pub fn release(&mut self, holder: &str)
-// L67
+// L71
 pub fn is_quiet(&self) -> bool
-// L73
+// L77
 pub fn has_holder(&self, holder: &str) -> bool
-// L79
+// L83
 pub fn active_holders(&self) -> Vec<String>
-// L86
+// L90
 pub struct ShellNotification {
   pub id: u32,
   pub app_name: String,
@@ -182,7 +184,7 @@ pub struct ShellNotification {
   pub received_at: DateTime<Utc>,
   pub urgent: bool,
 }
-// L97
+// L101
 pub struct MediaSessionSnapshot {
   pub app_id: String,
   pub title: String,
@@ -192,7 +194,7 @@ pub struct MediaSessionSnapshot {
   pub position_secs: f64,
   pub duration_secs: f64,
 }
-// L109
+// L113
 pub struct TelemetrySnapshot {
   pub cpu_percent: f32,
   pub cpu_temp_c: Option<f32>,
@@ -204,14 +206,14 @@ pub struct TelemetrySnapshot {
   pub net_rx_bytes_per_sec: u64,
   pub net_tx_bytes_per_sec: u64,
 }
-// L123
+// L127
 pub struct SyncedLyricLine {
   pub timestamp_ms: u64,
   pub text: String,
 }
-// L130
+// L134
 pub fn parse_lrc(input: &str) -> Vec<SyncedLyricLine>
-// L155
+// L159
 pub fn active_lyric_at(lines: &[SyncedLyricLine], position_ms: u64) -> Option<&SyncedLyricLine>
 ```
 
@@ -464,6 +466,54 @@ pub fn progress(&self, now: Instant) -> f32
 pub fn tick(&mut self, now: Instant) -> Option<TimerCompletedEvent>
 // L210
 pub fn format_mm_ss(total_secs: u32) -> String
+```
+
+### `crates/halcyon-services/src/updater.rs` (351 LOC)
+```rust
+// L13
+pub struct SemVer {
+  pub major: u32,
+  pub minor: u32,
+  pub patch: u32,
+  pub pre: Option<String>,
+}
+// L23
+pub fn parse(raw: &str) -> Option<Self>
+// L73
+pub fn is_newer_version(current: &str, candidate_tag: &str) -> bool
+// L82
+pub struct ReleaseAssetInfo {
+  pub name: String,
+  pub download_url: String,
+  pub size_bytes: u64,
+}
+// L90
+pub struct UpdateCheckReport {
+  pub current_version: String,
+  pub latest_version: String,
+  pub tag_name: String,
+  pub release_title: String,
+  pub release_notes_excerpt: String,
+  pub html_url: String,
+  pub published_at: String,
+  pub update_available: bool,
+  pub setup_installer: Option<ReleaseAssetInfo>,
+  pub portable_archive: Option<ReleaseAssetInfo>,
+}
+// L106
+pub fn offline_up_to_date(current_version: &str) -> Self
+// L220
+pub struct GithubReleaseUpdater {
+  http: reqwest::Client,
+}
+// L232
+pub const DEFAULT_REPO: &'static str = "ShadowStriker40/halcyon";
+// L235
+pub const RELEASES_PAGE_URL: &'static str =
+// L240
+pub fn new() -> Self
+// L250
+pub async fn check_latest( &self, repo: &str, current_version: &str, ) -> Result<UpdateCheckReport, ServiceError>
 ```
 
 ### `crates/halcyon-services/src/wallhaven.rs` (263 LOC)

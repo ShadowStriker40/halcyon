@@ -98,6 +98,7 @@ pub struct WallpaperCandidate {
 /// Built-in shell actions executable via `>` prefix inside the Command Launcher.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LauncherShellCommand {
+    OpenStudio,
     OpenDashboard,
     OpenTerminalTab,
     CycleGpuMode,
@@ -556,7 +557,13 @@ impl LauncherState {
             }
             LauncherMode::Commands => {
                 let q = raw_q.strip_prefix('>').unwrap_or(raw_q).trim();
-                let builtins: [(&str, &str, VectorIcon, LauncherAction); 14] = [
+                let builtins: [(&str, &str, VectorIcon, LauncherAction); 15] = [
+                    (
+                        "Open Halcyon Studio",
+                        "Launch 9-category Liquid Quartz Control Center & 1-Tap Master Switch",
+                        VectorIcon::HalcyonLogo,
+                        LauncherAction::RunShellCommand(LauncherShellCommand::OpenStudio),
+                    ),
                     (
                         "Open Top Dashboard",
                         "Dash, Media, Performance, Weather, Notes, Terminal",
